@@ -1,0 +1,51 @@
+{
+  "sample_rate": 16000,
+  "mono": true,
+  "amplitude_rule": "divide by peak only when peak exceeds 1",
+  "duration_rule": "use full recording",
+  "label_mapping": {
+    "dry": 0,
+    "wet": 1
+  },
+  "valid_quality": [
+    "good",
+    "ok"
+  ],
+  "label_rule": "majority of valid dry/wet votes; exclude ties",
+  "split_method": "stratified by label at recording level",
+  "split_ratios": {
+    "train": 0.7,
+    "validation": 0.15,
+    "test": 0.15
+  },
+  "random_state": 42,
+  "feature_extractor": "YAMNet",
+  "feature_extractor_url": "https://tfhub.dev/google/yamnet/1",
+  "feature_dimension": 1024,
+  "temporal_pooling": "mean",
+  "pretrained_weights_frozen": true,
+  "tensorflow_version": "2.21.0",
+  "tensorflow_hub_version": "0.16.1",
+  "selection_metric": "validation_macro_f1",
+  "best_validation_model": "YAMNet + Dense",
+  "best_validation_model_file": "yamnet_dense_head.keras",
+  "scaler_file": "yamnet_dense_scaler.joblib",
+  "decision_threshold": 0.5,
+  "validation_macro_f1": 0.5915961572360303,
+  "best_epoch": 30,
+  "training_data": "train only",
+  "checkpoint_selection": "lowest validation loss",
+  "candidate_selection": "validation macro-F1",
+  "dataset_url": "https://www.kaggle.com/datasets/orvile/coughvid-v3",
+  "experiment_name": "yamnet_mean_pooling_dense_v1",
+  "yamnet_local_directory": "yamnet_savedmodel",
+  "test_metrics": {
+    "accuracy": 0.6893491124260355,
+    "balanced_accuracy": 0.6213528175553492,
+    "macro_f1": 0.6066238818874073,
+    "roc_auc": 0.6406334001270709,
+    "average_precision_wet": 0.35663054790851345
+  },
+  "test_evaluated": true,
+  "sklearn_version": "1.6.1"
+}
