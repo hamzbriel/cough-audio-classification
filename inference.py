@@ -44,7 +44,11 @@ def decode_audio(data, filename):
         input_path = Path(directory) / f"input{suffix}"
         input_path.write_bytes(data)
         command = [
-            ffmpeg_path(), "-nostdin", "-v", "error", "-i", str(input_path),
+            ffmpeg_path(), "-nostdin", "-v", "error",
+            # Batasi decoder ke file audio lokal; jangan terima playlist atau URL.
+            "-protocol_whitelist", "file,pipe",
+            "-format_whitelist", "wav,matroska,webm,ogg,mp3,mov,flac",
+            "-i", str(input_path),
             "-vn", "-t", str(MAX_SECONDS + 1), "-ac", "1", "-ar", str(SAMPLE_RATE),
             "-f", "f32le", "pipe:1"
         ]
@@ -123,6 +127,7 @@ class CoughPredictor:
         )
 
     def predict(self, audio):
+        """Waveform → YAMNet → mean pooling → scaler → Dense → wet score."""
         waveform = prepare_waveform(audio)
         with self.lock:
             _, embeddings, _ = self.yamnet(

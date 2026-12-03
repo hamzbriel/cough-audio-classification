@@ -1,16 +1,12 @@
 # CoughLab
 
-Aplikasi Streamlit untuk klasifikasi suara batuk kering (dry) dan basah (wet), menggunakan model dari notebook COUGHVID Anda. Model sudah disertakan; tidak perlu melatih atau mengunduh ulang YAMNet.
+Aplikasi Streamlit untuk memprediksi **batuk kering (dry)** atau **batuk basah (wet)** dari file audio atau rekaman mikrofon. Model YAMNet, scaler, dan Dense sudah tersedia di repository.
 
-## Menjalankan di Windows
+## Menjalankan aplikasi
 
-1. Ekstrak seluruh ZIP ke folder biasa, misalnya `D:\CoughLab`. Jangan menjalankan langsung dari dalam ZIP.
-2. Gunakan **Python 3.12 atau 3.13 64-bit** dari https://www.python.org/downloads/. Setup memakai Python pada PATH jika versinya sesuai, lalu mencoba launcher `py`.
-3. Klik dua kali `setup_windows.bat`. Instalasi pertama membutuhkan internet dan dapat memerlukan beberapa menit karena TensorFlow cukup besar.
-4. Setelah berhasil, klik `run_windows.bat`. Jika dependensi sudah terpasang pada Python di PATH, skrip ini juga dapat dijalankan langsung tanpa `.venv`. Environment `.venv` tetap diprioritaskan jika tersedia.
-5. Buka **http://localhost:8501**. Biarkan terminal tetap terbuka; gunakan Ctrl+C untuk menghentikan aplikasi.
+Gunakan **Python 3.12 atau 3.13 64-bit**. Di Windows, jalankan `setup_windows.bat` sekali untuk instalasi, lalu `run_windows.bat`. Buka [localhost:8501](http://localhost:8501).
 
-Jika menggunakan terminal, jalankan dari folder aplikasi:
+Alternatif melalui terminal dari folder repository:
 
 ```powershell
 python -m venv .venv
@@ -18,48 +14,72 @@ python -m venv .venv
 .venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-## Menjalankan di Linux atau macOS
+Linux/macOS: buat virtual environment, aktifkan dengan `source .venv/bin/activate`, lalu jalankan `python -m pip install -r requirements.txt` dan `python -m streamlit run app.py`.
 
-Gunakan Python 3.12 dan virtual environment:
+## Struktur kode
 
-```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python -m streamlit run app.py
+```text
+CoughLab/
+├── app.py                  # Antarmuka dan alur interaksi pengguna
+├── inference.py            # Validasi, decoding, preprocessing, dan prediksi
+├── style.css               # Desain visual
+├── requirements.txt        # Dependensi aplikasi
+├── setup_windows.bat       # Instalasi Windows
+├── run_windows.bat         # Menjalankan aplikasi Windows
+├── .streamlit/config.toml  # Tema, batas upload, dan alamat lokal
+├── cough_project/
+│   ├── config.json         # Konfigurasi eksperimen dan metrik test
+│   └── models/             # YAMNet SavedModel, scaler, dan Dense
+├── check_model.py          # Pemeriksaan checksum dan alur model
+├── model_checksums.json    # Sidik file model untuk mendeteksi perubahan
+└── tests/                  # Pengujian audio, reset rekaman, dan launcher
 ```
 
-FFmpeg sistem digunakan jika tersedia. Jika tidak, paket `imageio-ffmpeg` menyediakan binary-nya. Pada platform tanpa binary yang cocok, instal FFmpeg melalui pengelola paket sistem. Tampilan menggunakan fallback font lokal.
+Untuk menjelaskan kode, mulai dari **`app.py`**, lalu ikuti pemanggilan fungsi ke **`inference.py`**. Folder model adalah hasil pelatihan yang dipakai saat prediksi; isi SavedModel harus tetap lengkap. Konfigurasi eksperimen dipertahankan agar asal model dapat ditelusuri.
 
-## Menggunakan aplikasi
+## Alur aplikasi untuk presentasi
 
-1. Pilih **Upload audio** atau **Rekam mikrofon**.
-2. Untuk upload, pilih WAV, WEBM, OGG, MP3, M4A, atau FLAC. Batas: 20 MB dan 1–60 detik.
-3. Untuk merekam, izinkan mikrofon, mulai rekaman, batuk, lalu hentikan. Gunakan sekitar 5–10 detik di ruangan tenang.
-4. Dengarkan audio pada pemutar sebelum memilih **Analisis suara batuk**.
-5. Baca prediksi, skor wet, dan ambang. Hasil dapat diunduh sebagai JSON.
+```mermaid
+flowchart TD
+    A[Upload audio atau rekam mikrofon] --> B[Validasi file dan decoding FFmpeg]
+    B --> C[Audio mono 16 kHz float32]
+    C --> D[Pilih segmen opsional dan sesuaikan amplitude]
+    D --> E[Preview audio dan waveform]
+    E --> F[Klik Analisis suara batuk]
+    F --> G[YAMNet: embedding per frame]
+    G --> H[Mean pooling: 1024 fitur]
+    H --> I[StandardScaler tersimpan]
+    I --> J[Dense: wet score]
+    J --> K{Score >= threshold?}
+    K -->|Ya| L[Batuk basah]
+    K -->|Tidak| M[Batuk kering]
+```
 
-Mikrofon browser memerlukan localhost atau HTTPS dan izin mikrofon dari browser/OS. Pada Windows periksa Settings → Privacy & security → Microphone. Pilih perangkat yang sesuai melalui pengaturan situs browser. Tombol rekam tidak merekam otomatis.
+1. **Input dan validasi:** `decode_audio()` menerima WAV, WEBM, OGG, MP3, M4A, atau FLAC, maksimal 20 MB dan 1–60 detik. FFmpeg mengubah audio menjadi mono 16 kHz.
+2. **Preprocessing:** `select_segment()` memilih bagian minimal 1 detik. `prepare_waveform()` membagi amplitude dengan peak hanya jika peak melebihi 1, sesuai notebook.
+3. **Ekstraksi fitur:** `CoughPredictor.predict()` menjalankan YAMNet dan merata-ratakan embedding sepanjang waktu menjadi 1024 fitur.
+4. **Klasifikasi:** fitur distandardisasi dengan scaler hasil training, lalu Dense menghasilkan wet score. `label_from_score()` membandingkannya dengan threshold, default 0,50.
+5. **Hasil:** tampilkan label, score, dan threshold; hasil bisa diunduh sebagai JSON.
 
-## Parameter yang dapat diubah
+Model dimuat sekali dan di-cache. Perubahan threshold langsung memperbarui label tanpa menjalankan model ulang. Mengubah segmen memerlukan analisis ulang. **Reset rekaman** menghapus rekaman serta hasil lama; **Reset parameter ke default** memulihkan threshold dan pilihan audio utuh.
 
-| Parameter | Nilai bawaan | Pengaruh |
-| --- | --- | --- |
-| Ambang prediksi wet | 0,50 | Skor wet ≥ ambang menghasilkan wet. Nilai lebih rendah mempermudah prediksi wet. Label diperbarui tanpa menjalankan ulang YAMNet. |
-| Pilih bagian audio | Nonaktif | Analisis rentang waktu pilihan, minimal 1 detik. Pemutar menampilkan bagian yang akan dianalisis. Klik analisis ulang setelah mengganti rentang. |
-| Tampilkan gelombang suara | Aktif | Mengatur tampilan waveform saja. |
+## Keamanan dan batas penggunaan
 
-Ambang dan rentang audio adalah parameter inferensi. Learning rate, epoch, dan arsitektur memerlukan pelatihan ulang di notebook. Sample rate 16 kHz dan mean pooling dipertahankan sesuai model. Tombol pengembalian parameter memulihkan ambang 0,50 dan audio utuh.
+Aplikasi disiapkan untuk **demo lokal di satu komputer**. Konfigurasi bawaan hanya mendengarkan `127.0.0.1`; tidak menyediakan login atau pembatasan jumlah permintaan untuk layanan publik.
 
-## Kesesuaian dengan notebook
+- Ukuran file, durasi, sinyal tidak valid, keheningan digital, dan segmen terlalu pendek diperiksa. Proses decoding memiliki timeout 45 detik.
+- FFmpeg dibatasi pada format audio yang didukung dan protokol `file,pipe`; playlist dan akses protokol jaringan tidak diizinkan oleh decoder.
+- Nama file upload tidak dipakai sebagai path penyimpanan. File sementara dibersihkan setelah decoding. Audio yang aktif masih berada dalam sesi aplikasi.
+- Model dan scaler dimuat dari paket lokal. Jangan menggantinya dengan file dari sumber tidak tepercaya; `joblib` dapat menjalankan kode ketika memuat file.
+- `.gitignore` mengecualikan `.env`, secrets Streamlit, cache, dan virtual environment. Checksum mendeteksi perubahan file model terhadap daftar yang disertakan, bukan membuktikan kepercayaan sumbernya.
 
-Alur: FFmpeg → mono 16 kHz float32 → audio utuh secara bawaan → bagi dengan peak jika peak > 1 → YAMNet → mean embedding 1024 → StandardScaler tersimpan → Dense tersimpan → ambang.
+Untuk hosting publik, perlu peninjauan deployment: HTTPS, kontrol akses sesuai kebutuhan, pembatasan penggunaan/resource, pembaruan dependensi, dan kebijakan penyimpanan audio. Pemeriksaan kode dan tes ini bukan pentest atau jaminan bebas celah keamanan.
 
-Pemutaran ulang memakai WAV PCM 16-bit untuk kompatibilitas browser; inferensi tetap menggunakan float32 sebelum konversi pemutar. Tidak ada denoising, pemotongan keheningan, atau perubahan bobot model. Hasil lama disembunyikan saat input atau rentang berubah. Model dimuat lokal dan di-cache. Akses model bersama dilindungi lock. Audio ditahan dalam sesi, bukan diarsipkan permanen; file decoding sementara dibersihkan setelah digunakan. Tidak ada API prediksi eksternal.
+## Hasil model dan keterbatasan
 
-## Hasil dan batasan eksperimen
+Evaluasi notebook memakai **338 rekaman test**, audio utuh, dan threshold 0,50:
 
-| Metrik test notebook | Nilai |
+| Metrik | Nilai |
 | --- | --- |
 | Accuracy | 68,93% |
 | Balanced accuracy | 62,14% |
@@ -67,36 +87,17 @@ Pemutaran ulang memakai WAV PCM 16-bit untuk kompatibilitas browser; inferensi t
 | ROC-AUC | 0,6406 |
 | Recall wet | 49,37% |
 
-Evaluasi memakai 338 rekaman test, audio utuh, dan ambang 0,50. Perubahan parameter aplikasi tidak memiliki metrik test baru. Pembagian data dilakukan per rekaman, belum terverifikasi per peserta. Aplikasi mengasumsikan audio berisi batuk; bicara, musik, atau noise belum ditolak otomatis. Keheningan digital, input rusak, dan rentang tidak valid ditolak. Skor sigmoid belum dikalibrasi sebagai probabilitas klinis. Prediksi eksperimen ini bukan diagnosis medis.
+Input diasumsikan berisi batuk. Bicara, musik, dan noise belum otomatis ditolak. Wet score belum dikalibrasi sebagai probabilitas klinis. Pembagian data dilakukan per rekaman, belum terverifikasi per peserta. Perubahan threshold atau segmen tidak memiliki metrik test baru. **Prediksi ini untuk eksperimen, bukan diagnosis medis.**
 
-Dataset: https://www.kaggle.com/datasets/orvile/coughvid-v3
+Dataset: [COUGHVID v3](https://www.kaggle.com/datasets/orvile/coughvid-v3).
 
-## Isi paket
+## Pemeriksaan sebelum demo
 
-- `app.py`: tampilan dan interaksi Streamlit.
-- `inference.py`: decoding, preprocessing, dan prediksi.
-- `cough_project/models/`: YAMNet SavedModel, Dense `.keras`, dan scaler.
-- `cough_project/config.json`: konfigurasi asli dan metrik notebook.
-- `requirements.txt`: dependensi aplikasi.
-- `check_model.py`: uji teknis alur model dengan sinyal sintetis.
-- `tests/test_inference.py`: uji preprocessing dan parameter.
-
-Paket aplikasi hanya membawa model yang dipakai. Dataset, audio pelatihan, classifier pembanding, dan fitur eksperimen tidak diduplikasi.
-
-## Pemeriksaan teknis
-
-```bash
+```powershell
 python -m unittest discover -s tests -v
 python check_model.py
 ```
 
-`check_model.py` memakai nada sintetis, bukan suara batuk. Keberhasilannya hanya membuktikan alur model berjalan. Rincian pemeriksaan terdapat dalam `VERIFICATION.md`.
+`check_model.py` memverifikasi checksum lalu menjalankan model dengan nada sintetis. Hasilnya membuktikan alur teknis berjalan, bukan menilai kemampuan klasifikasi batuk. Coba izin mikrofon dan rekaman nyata di browser sebelum presentasi. Mikrofon memerlukan localhost atau HTTPS.
 
-## Jika muncul masalah
-
-- **Model tidak ditemukan:** pastikan seluruh folder `cough_project/models` ikut diekstrak dan struktur folder tidak berubah.
-- **Instalasi TensorFlow gagal:** pastikan Python 3.12 atau 3.13 64-bit dan gunakan environment baru. Lihat pesan pip untuk keterbatasan platform.
-- **Audio gagal dibaca:** ekspor ulang sebagai WAV atau periksa FFmpeg.
-- **Mikrofon tidak aktif:** gunakan localhost/HTTPS dan berikan izin browser serta OS.
-- **Port dipakai:** jalankan `python -m streamlit run app.py --server.port 8502`.
-- **Warning TensorFlow:** pesan informasi perangkat CPU bukan otomatis kegagalan aplikasi. Periksa apakah ada traceback atau kegagalan prediksi.
+Jika port 8501 dipakai, jalankan `python -m streamlit run app.py --server.port 8502`. Jika audio tidak terbaca, ekspor sebagai WAV. FFmpeg sistem dipakai jika tersedia; paket `imageio-ffmpeg` menjadi fallback.
