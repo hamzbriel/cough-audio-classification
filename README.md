@@ -4,9 +4,20 @@ Aplikasi Streamlit untuk memprediksi **batuk kering (dry)** atau **batuk basah (
 
 ## Menjalankan aplikasi
 
-Gunakan **Python 3.12 atau 3.13 64-bit**. Di Windows, jalankan `setup_windows.bat` sekali untuk instalasi, lalu `run_windows.bat`. Buka [localhost:8501](http://localhost:8501).
+Gunakan **Python 3.12 atau 3.13 64-bit**. Instalasi dependensi pertama membutuhkan internet; model sudah disertakan di repository.
 
-Alternatif melalui terminal dari folder repository:
+### 1. Unduh repository
+
+```powershell
+git clone https://github.com/hamzbriel/cough-audio-classification.git
+cd cough-audio-classification
+```
+
+Jika repository sudah tersedia, buka terminal di folder yang berisi `app.py`.
+
+### 2. Instal dependensi dan jalankan
+
+**Windows (PowerShell):**
 
 ```powershell
 python -m venv .venv
@@ -14,7 +25,27 @@ python -m venv .venv
 .venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-Linux/macOS: buat virtual environment, aktifkan dengan `source .venv/bin/activate`, lalu jalankan `python -m pip install -r requirements.txt` dan `python -m streamlit run app.py`.
+**Linux/macOS:**
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m streamlit run app.py
+```
+
+Pastikan `python` atau `python3` menunjuk ke versi yang disebutkan di atas. Perintah memakai Python di virtual environment secara langsung sehingga tidak perlu mengaktifkannya.
+
+Buka [localhost:8501](http://localhost:8501). Biarkan terminal tetap terbuka selama aplikasi digunakan. Tekan **Ctrl+C** untuk menghentikannya.
+
+### 3. Menjalankan kembali
+
+Pembuatan virtual environment dan instalasi dependensi cukup dilakukan sekali, kecuali `requirements.txt` berubah. Pada penggunaan berikutnya, buka terminal di folder aplikasi dan jalankan:
+
+```powershell
+.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+Di Linux/macOS gunakan `.venv/bin/python -m streamlit run app.py`.
 
 ## Struktur kode
 
@@ -24,15 +55,13 @@ CoughLab/
 ├── inference.py            # Validasi, decoding, preprocessing, dan prediksi
 ├── style.css               # Desain visual
 ├── requirements.txt        # Dependensi aplikasi
-├── setup_windows.bat       # Instalasi Windows
-├── run_windows.bat         # Menjalankan aplikasi Windows
 ├── .streamlit/config.toml  # Tema, batas upload, dan alamat lokal
 ├── cough_project/
 │   ├── config.json         # Konfigurasi eksperimen dan metrik test
 │   └── models/             # YAMNet SavedModel, scaler, dan Dense
 ├── check_model.py          # Pemeriksaan checksum dan alur model
 ├── model_checksums.json    # Sidik file model untuk mendeteksi perubahan
-└── tests/                  # Pengujian audio, reset rekaman, dan launcher
+└── tests/                  # Pengujian audio, keamanan decoder, dan reset rekaman
 ```
 
 Untuk menjelaskan kode, mulai dari **`app.py`**, lalu ikuti pemanggilan fungsi ke **`inference.py`**. Folder model adalah hasil pelatihan yang dipakai saat prediksi; isi SavedModel harus tetap lengkap. Konfigurasi eksperimen dipertahankan agar asal model dapat ditelusuri.
@@ -94,10 +123,12 @@ Dataset: [COUGHVID v3](https://www.kaggle.com/datasets/orvile/coughvid-v3).
 ## Pemeriksaan sebelum demo
 
 ```powershell
-python -m unittest discover -s tests -v
-python check_model.py
+.venv\Scripts\python.exe -m unittest discover -s tests -v
+.venv\Scripts\python.exe check_model.py
 ```
+
+Di Linux/macOS, ganti `.venv\Scripts\python.exe` dengan `.venv/bin/python`.
 
 `check_model.py` memverifikasi checksum lalu menjalankan model dengan nada sintetis. Hasilnya membuktikan alur teknis berjalan, bukan menilai kemampuan klasifikasi batuk. Coba izin mikrofon dan rekaman nyata di browser sebelum presentasi. Mikrofon memerlukan localhost atau HTTPS.
 
-Jika port 8501 dipakai, jalankan `python -m streamlit run app.py --server.port 8502`. Jika audio tidak terbaca, ekspor sebagai WAV. FFmpeg sistem dipakai jika tersedia; paket `imageio-ffmpeg` menjadi fallback.
+Jika port 8501 dipakai, jalankan `.venv\Scripts\python.exe -m streamlit run app.py --server.port 8502` (Linux/macOS: `.venv/bin/python -m streamlit run app.py --server.port 8502`). Jika audio tidak terbaca, ekspor sebagai WAV. FFmpeg sistem dipakai jika tersedia; paket `imageio-ffmpeg` menjadi fallback.
