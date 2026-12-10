@@ -4,6 +4,7 @@ How the page works (Streamlit reruns this file top to bottom on every click):
     1. Sidebar   — analysis settings and model information
     2. Left card — upload or record audio, pick a segment, preview it
     3. Right card — prediction, score bar and JSON export
+    4. Explanation — why the model gave this score (XAI from the notebook)
 
 The model code lives in the `coughlab` package; page pieces live in `ui/`.
 """
@@ -24,6 +25,10 @@ from ui.theme import apply_theme
 DEFAULT_THRESHOLD = 0.5
 # Scores closer than this to the threshold are flagged as uncertain.
 UNCERTAIN_MARGIN = 0.1
+# Below this average "Cough" score the clip probably holds little audible coughing.
+LOW_COUGH_SCORE = 0.1
+# Above this average "Silence" score much of the clip is quiet.
+HIGH_SILENCE_SCORE = 0.3
 # COUGHVID training clips are at most ~10 s; longer input is unlike the training data.
 TRAINING_CLIP_SECONDS = 10.1
 AUDIO_FORMATS = ["wav", "webm", "ogg", "mp3", "m4a", "flac"]
@@ -186,7 +191,8 @@ def analyze(selection):
     """Run the model on the selected segment and store the result in the session."""
     try:
         with st.spinner("Memuat model dan membaca pola suara…"):
-            prediction = load_predictor().predict(selection["segment"])
+            # analyze() returns the score plus the per-frame and AudioSet explanations.
+            prediction = load_predictor().analyze(selection["segment"])
         st.session_state["last_prediction"] = {"signature": selection["signature"], **prediction}
     except Exception as error:  # show any failure on the page instead of crashing the app
         st.session_state.pop("last_prediction", None)
@@ -219,6 +225,12 @@ def build_export(selection, prediction, label, threshold, crop_enabled):
         "sample_rate": SAMPLE_RATE,
         "model": "YAMNet + Dense",
         "frames": prediction["frames"],
+        "explanation": {
+            "cough_score": prediction["cough_score"],
+            "silence_score": prediction["silence_score"],
+            "top_classes": prediction["top_classes"],
+            "timeline": prediction["timeline"],
+        },
         "experimental_settings": crop_enabled or threshold != DEFAULT_THRESHOLD,
         "note": "Prediksi eksperimen, bukan diagnosis medis."
     }
@@ -277,6 +289,46 @@ def render_reading_guide():
 
 
 # ---------------------------------------------------------------------------
+# 4. Explanation: why the model gave this score
+# ---------------------------------------------------------------------------
+
+def render_explanation(selection, prediction, threshold):
+    """The two XAI views from the training notebook, below the main cards."""
+    st.markdown("### Mengapa model memberi skor ini?")
+    st.caption("Dua penjelasan dari notebook pelatihan: skor per potongan waktu dan suara yang dikenali YAMNet.")
+    timeline_col, classes_col = st.columns([3, 2], gap="large")
+
+    with timeline_col, st.container(border=True):
+        components.section_header(
+            "03 / Penjelasan temporal", "Skor per potongan waktu",
+            f"YAMNet memotong audio menjadi jendela {prediction['frame_window_seconds']:.2f} detik setiap "
+            f"{prediction['frame_hop_seconds']:.2f} detik. Garis biru menunjukkan potongan yang terdengar paling "
+            "basah; garis putus-putus menunjukkan di mana YAMNet mendengar batuk."
+        )
+        charts.timeline(prediction, selection["start"], threshold)
+        st.caption(
+            "Model dilatih pada rata-rata embedding seluruh frame, jadi skor per frame hanya ilustrasi dan "
+            "rata-ratanya tidak harus sama dengan skor akhir."
+        )
+        with st.expander("Lihat data sebagai tabel"):
+            st.dataframe(charts.timeline_table(prediction, selection["start"]), hide_index=True, use_container_width=True)
+
+    with classes_col, st.container(border=True):
+        components.section_header(
+            "04 / Penjelasan semantik", "Apa yang didengar YAMNet",
+            "Lima kelas AudioSet dengan skor rata-rata tertinggi, untuk memeriksa apakah audio memang berisi batuk."
+        )
+        charts.top_classes(prediction)
+        left, right = st.columns(2)
+        left.metric("Skor “Cough”", f"{prediction['cough_score']:.1%}")
+        right.metric("Skor “Silence”", f"{prediction['silence_score']:.1%}")
+        if prediction["cough_score"] < LOW_COUGH_SCORE:
+            st.warning("YAMNet hampir tidak mendengar batuk pada bagian ini. Pastikan audio berisi suara batuk yang jelas.")
+        elif prediction["silence_score"] > HIGH_SILENCE_SCORE:
+            st.warning("Sebagian besar bagian ini hening. Pangkas bagian sunyi agar model fokus pada batuk.")
+
+
+# ---------------------------------------------------------------------------
 # Page
 # ---------------------------------------------------------------------------
 
@@ -286,8 +338,12 @@ components.hero()
 input_col, result_col = st.columns([1.3, 1], gap="large")
 with input_col:
     selection = render_input(threshold, crop_enabled, show_waveform)
+prediction = current_prediction(selection)
 with result_col:
-    render_result(selection, current_prediction(selection), threshold, crop_enabled)
+    render_result(selection, prediction, threshold, crop_enabled)
     render_reading_guide()
+
+if prediction is not None:
+    render_explanation(selection, prediction, threshold)
 
 components.footnote()
