@@ -2,6 +2,20 @@
 
 Aplikasi Streamlit untuk memprediksi **batuk kering (dry)** atau **batuk basah (wet)** dari file audio atau rekaman mikrofon. Model YAMNet, scaler, dan Dense sudah tersedia di repository. Setiap prediksi disertai penjelasan (XAI): skor per potongan waktu dan suara yang dikenali YAMNet.
 
+## Identitas kelompok
+
+**Mata kuliah:** Machine Learning
+
+**Program studi:** Teknik Informatika
+
+**Universitas:** Universitas Padjadjaran
+
+| **NPM** | **Nama** |
+| --- | --- |
+| 140810240029 | Hamzah Abdillah Gabriela |
+| 140810240061 | Renadi Wilantara |
+| 140810240073 | Muhammad Rizky Khatami |
+
 ## Menjalankan aplikasi
 
 Gunakan **Python 3.12 atau 3.13 64-bit**. Instalasi dependensi pertama membutuhkan internet; model sudah disertakan di repository.
@@ -47,32 +61,87 @@ Pembuatan virtual environment dan instalasi dependensi cukup dilakukan sekali, k
 
 Di Linux/macOS gunakan `.venv/bin/python -m streamlit run app.py`.
 
-## Struktur kode
+## Struktur repository
 
 ```text
-CoughLab/
-├── app.py                  # Alur halaman: sidebar, input, hasil, penjelasan
-├── coughlab/               # Logika model, tanpa Streamlit
-│   ├── audio.py            # Decoding, validasi, dan preprocessing audio
-│   └── model.py            # CoughPredictor: predict() dan analyze() (XAI)
-├── ui/                     # Potongan tampilan
-│   ├── theme.py            # Token warna mode terang/gelap
-│   ├── components.py       # Blok HTML: hero, label hasil, score bar, dll.
-│   └── charts.py           # Waveform, grafik temporal, dan kelas AudioSet
-├── style.css               # Aturan CSS (warna diambil dari ui/theme.py)
-├── requirements.txt        # Dependensi aplikasi
-├── .streamlit/config.toml  # Tema terang/gelap, font, batas upload, alamat lokal
+cough-audio-classification/
+├── README.md
+├── app.py                              # Alur halaman: sidebar, input, hasil, penjelasan
+├── coughlab/                           # Logika model, tanpa Streamlit
+│   ├── audio.py                        # Decoding, validasi, dan preprocessing audio
+│   └── model.py                        # CoughPredictor: predict() dan analyze() (XAI)
+├── ui/                                 # Potongan tampilan Streamlit
+│   ├── theme.py                        # Token warna mode terang/gelap
+│   ├── components.py                   # Blok HTML: hero, label hasil, score bar, dll.
+│   └── charts.py                       # Waveform, grafik temporal, dan kelas AudioSet
+├── style.css                           # Aturan CSS (warna diambil dari ui/theme.py)
+├── requirements.txt                    # Dependensi untuk menjalankan aplikasi
+├── .streamlit/
+│   └── config.toml                     # Tema terang/gelap, font, batas upload, alamat lokal
+├── notebooks/
+│   └── cough_dry_wet_yamnet_dense.ipynb # Notebook training dan evaluasi terbaru
 ├── cough_project/
-│   ├── config.json         # Konfigurasi eksperimen dan metrik test
-│   └── models/             # YAMNet SavedModel, scaler, dan Dense
-├── check_model.py          # Pemeriksaan checksum dan alur model
-├── model_checksums.json    # Sidik file model untuk mendeteksi perubahan
-└── tests/                  # Pengujian audio, model/XAI, keamanan decoder, reset rekaman
+│   ├── config.json                     # Konfigurasi dan metrik eksperimen terbaru
+│   └── models/
+│       ├── yamnet_dense_head.keras      # Dense classifier hasil training
+│       ├── yamnet_dense_scaler.joblib   # StandardScaler yang di-fit pada train
+│       └── yamnet_savedmodel/           # YAMNet lengkap: graph, variables, assets
+├── check_model.py                      # Pemeriksaan checksum dan alur model
+├── model_checksums.json                # SHA-256 artefak model yang disertakan
+├── tests/
+│   ├── test_inference.py               # Preprocessing dan aturan threshold
+│   ├── test_model.py                   # Prediksi dan penjelasan XAI analyze()
+│   ├── test_decoder_security.py        # Pembatasan decoder audio
+│   └── test_microphone_reset.py        # Reset rekaman dan hasil prediksi
+├── docs/
+│   └── laporan-analisis.md             # Catatan pemeriksaan notebook versi sebelumnya
+├── .gitignore
+└── .gitattributes
 ```
 
-Untuk menjelaskan kode, mulai dari **`app.py`**: bagian paling bawah memanggil `render_sidebar()`, `render_input()`, `render_result()`, dan `render_explanation()` secara berurutan. Ikuti pemanggilan fungsi ke paket **`coughlab/`** untuk logika model dan ke **`ui/`** untuk tampilan. Setiap fungsi memiliki docstring. Folder model adalah hasil pelatihan yang dipakai saat prediksi; isi SavedModel harus tetap lengkap. Konfigurasi eksperimen dipertahankan agar asal model dapat ditelusuri.
+[Notebook terbaru](notebooks/cough_dry_wet_yamnet_dense.ipynb) digunakan untuk training, evaluasi, dan ekspor model. **Aplikasi tidak menjalankan training**: aplikasi memakai model yang sudah tersedia dalam `cough_project/models/`. Isi SavedModel harus tetap lengkap.
 
-## Alur aplikasi untuk presentasi
+Untuk membaca kode, mulai dari **`app.py`**: bagian paling bawah memanggil `render_sidebar()`, `render_input()`, `render_result()`, dan `render_explanation()` secara berurutan. Ikuti pemanggilan fungsi ke paket **`coughlab/`** untuk logika model dan ke **`ui/`** untuk tampilan. Setiap fungsi memiliki docstring.
+
+Notebook menyertakan output tabel dan grafik hasil eksperimen. Dataset/audio COUGHVID, cache fitur, dan ZIP hasil training tidak disertakan dalam repository. `docs/laporan-analisis.md` adalah catatan historis versi sebelumnya; ringkasan eksperimen terkini ada di README ini dan notebook terbaru.
+
+## Eksperimen notebook terbaru
+
+Notebook berfokus pada **pretrained YAMNet sebagai frozen feature extractor + Dense classifier**. Eksperimen model klasik pada versi sebelumnya sudah tidak digunakan dalam notebook terbaru.
+
+1. **Seleksi label:** anotasi dokter dengan kualitas `good` atau `ok`, majority voting dry/wet, dan mengeluarkan kasus seri. Terpilih **2.247 rekaman**: 1.726 dry dan 521 wet.
+2. **Persiapan audio:** FFmpeg mengubah rekaman menjadi mono 16 kHz float32; amplitude dibagi dengan peak hanya jika peak melebihi 1. Audit memeriksa sinyal dan hash audio.
+3. **Pembagian data:** stratified split 70/15/15 dengan seed 42: **1.572 train, 337 validation, 338 test**. ID rekaman dan hash audio diperiksa agar tidak tumpang tindih antar split.
+4. **Ekstraksi fitur:** mean pooling embedding YAMNet menghasilkan 1.024 fitur per rekaman. `StandardScaler` hanya di-fit pada train, lalu dipakai untuk validation dan test.
+5. **Training:** menguji **8 konfigurasi Dense** dengan class weight balanced, optimizer Adam, binary cross-entropy, maksimum 80 epoch, dan batch size 32. Early stopping memantau `val_loss` dengan patience 10 dan mengembalikan bobot terbaik.
+6. **Pemilihan model:** kandidat dipilih berdasarkan macro-F1 validation pada threshold 0,50. Test digunakan untuk pelaporan evaluasi akhir dalam alur notebook.
+
+### Hasil delapan konfigurasi Dense
+
+| Eksperimen | Units | Dropout | L2 | Learning rate | Macro-F1 validation |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 32 | 0,3 | 0,001 | 0,0001 | 0,5544 |
+| 2 | 32 | 0,5 | 0,001 | 0,0001 | 0,5771 |
+| 3 | 64 | 0,3 | 0,001 | 0,0001 | 0,5459 |
+| **4** | **64** | **0,5** | **0,001** | **0,0001** | **0,5916** |
+| 5 | 64 | 0,5 | 0,01 | 0,0001 | 0,5562 |
+| 6 | 64 | 0,5 | 0,001 | 0,0005 | 0,5529 |
+| 7 | 128 | 0,5 | 0,001 | 0,0001 | 0,5485 |
+| 8 | 128 | 0,5 | 0,01 | 0,0005 | 0,5322 |
+
+Konfigurasi terbaik adalah **eksperimen 4**, dengan checkpoint terbaik pada **epoch 30**. Arsitekturnya: input 1.024 fitur → Dense 64 (ReLU, L2 0,001) → Dropout 0,5 → Dense 1 (sigmoid). Scaler dan model hasil ekspor inilah yang disertakan untuk aplikasi.
+
+Notebook juga memuat **stratified bootstrap 1.000 kali** untuk confidence interval, verifikasi save/reload, serta XAI temporal dan semantik AudioSet. XAI merupakan analisis eksploratif terpisah; aplikasi tetap memprediksi dari rata-rata embedding seluruh audio/segmen. Score per frame tidak setara dengan penjelasan tervalidasi karena classifier dilatih pada rata-rata embedding per rekaman.
+
+Eksperimen delapan konfigurasi merupakan pengembangan setelah evaluasi versi sebelumnya sudah diketahui, sehingga tidak boleh diklaim sebagai eksperimen baru yang sepenuhnya buta terhadap test set. Evaluasi memakai satu seed dan split per rekaman. Hasil test lengkap ditampilkan pada bagian berikutnya.
+
+### Menjalankan notebook
+
+Buka notebook di Kaggle dan tambahkan dataset **COUGHVID v3** dari tautan dataset pada bagian hasil. Notebook menggunakan path `/kaggle/input/` dan menyimpan hasil ke `/kaggle/working/cough_project/`. Environment training memerlukan TensorFlow Hub dan library analisis seperti Matplotlib, Seaborn, dan tqdm; `requirements.txt` di repository ditujukan untuk **aplikasi**, bukan seluruh environment training.
+
+Notebook mengekspor model, scaler, konfigurasi, metrik/prediksi test, tabel eksperimen, cache fitur, grafik, dan ZIP hasil. Repository menyimpan notebook beserta output-nya serta artefak yang diperlukan aplikasi. Menjalankan web tidak memerlukan dataset atau menjalankan ulang notebook.
+
+## Alur aplikasi
 
 ```mermaid
 flowchart TD
@@ -107,18 +176,6 @@ Model dimuat sekali dan di-cache. Perubahan threshold langsung memperbarui label
 
 Tampilan mengikuti design system **UI UX Pro Max** gaya *Minimalism & Swiss Style*: dasar tinta dan putih, satu aksen biru, warna kelas **amber = kering** dan **biru = basah**, font Figtree untuk judul dan Noto Sans untuk teks. Aturan CSS mengikuti **Modern Web Guidance** (Google Chrome): kontras teks minimal 4,5:1, focus ring terlihat untuk keyboard, ukuran berbasis `rem`, dukungan *reduced motion* dan Windows High Contrast. Aplikasi otomatis mengikuti mode terang atau gelap sistem.
 
-## Keamanan dan batas penggunaan
-
-Aplikasi disiapkan untuk **demo lokal di satu komputer**. Konfigurasi bawaan hanya mendengarkan `127.0.0.1`; tidak menyediakan login atau pembatasan jumlah permintaan untuk layanan publik.
-
-- Ukuran file, durasi, sinyal tidak valid, keheningan digital, dan segmen terlalu pendek diperiksa. Proses decoding memiliki timeout 45 detik.
-- FFmpeg dibatasi pada format audio yang didukung dan protokol `file,pipe`; playlist dan akses protokol jaringan tidak diizinkan oleh decoder.
-- Nama file upload tidak dipakai sebagai path penyimpanan. File sementara dibersihkan setelah decoding. Audio yang aktif masih berada dalam sesi aplikasi.
-- Model dan scaler dimuat dari paket lokal. Jangan menggantinya dengan file dari sumber tidak tepercaya; `joblib` dapat menjalankan kode ketika memuat file.
-- `.gitignore` mengecualikan `.env`, secrets Streamlit, cache, dan virtual environment. Checksum mendeteksi perubahan file model terhadap daftar yang disertakan, bukan membuktikan kepercayaan sumbernya.
-
-Untuk hosting publik, perlu peninjauan deployment: HTTPS, kontrol akses sesuai kebutuhan, pembatasan penggunaan/resource, pembaruan dependensi, dan kebijakan penyimpanan audio. Pemeriksaan kode dan tes ini bukan pentest atau jaminan bebas celah keamanan.
-
 ## Hasil model dan keterbatasan
 
 Evaluasi notebook memakai **338 rekaman test**, audio utuh, dan threshold 0,50:
@@ -145,5 +202,3 @@ Dataset: [COUGHVID v3](https://www.kaggle.com/datasets/orvile/coughvid-v3).
 Di Linux/macOS, ganti `.venv\Scripts\python.exe` dengan `.venv/bin/python`.
 
 `check_model.py` memverifikasi checksum lalu menjalankan model dengan nada sintetis. Hasilnya membuktikan alur teknis berjalan, bukan menilai kemampuan klasifikasi batuk. Coba izin mikrofon dan rekaman nyata di browser sebelum presentasi. Mikrofon memerlukan localhost atau HTTPS.
-
-Jika port 8501 dipakai, jalankan `.venv\Scripts\python.exe -m streamlit run app.py --server.port 8502` (Linux/macOS: `.venv/bin/python -m streamlit run app.py --server.port 8502`). Jika audio tidak terbaca, ekspor sebagai WAV. FFmpeg sistem dipakai jika tersedia; paket `imageio-ffmpeg` menjadi fallback.
