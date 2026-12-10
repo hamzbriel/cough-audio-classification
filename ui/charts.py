@@ -73,7 +73,8 @@ def timeline(analysis, offset, threshold):
         strokeDash=[4, 4], color=color("text"), opacity=0.6
     ).encode(y="Threshold:Q")
 
-    st.altair_chart((threshold_line + lines).properties(height=260), use_container_width=True)
+    # Transparent background so the chart sits on the card colour instead of its own box.
+    st.altair_chart((threshold_line + lines).properties(height=260, background="transparent"), use_container_width=True)
 
 
 def top_classes(analysis):
@@ -89,4 +90,4 @@ def top_classes(analysis):
         ),
         tooltip=[alt.Tooltip("Kelas AudioSet:N"), alt.Tooltip("Skor:Q", format=".3f")],
     )
-    st.altair_chart(chart.properties(height=40 * len(table)), use_container_width=True)
+    st.altair_chart(chart.properties(height=40 * len(table), background="transparent"), use_container_width=True)

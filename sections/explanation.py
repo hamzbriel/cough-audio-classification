@@ -41,12 +41,10 @@ def render_explanation(selection, prediction, threshold):
         left.metric("Skor “Cough”", f"{prediction['cough_score']:.1%}")
         # Compare Cough with whatever YAMNet hears most. If Cough itself is on top,
         # show the runner-up instead so the two numbers are never the same class.
-        top, title = prediction["top_classes"][0], "Kelas teratas"
+        top = prediction["top_classes"][0]
         if top["name"] == "Cough" and len(prediction["top_classes"]) > 1:
-            top, title = prediction["top_classes"][1], "Kelas teratas setelah Cough"
-        right.metric(title, f"{top['score']:.1%}")
-        # The class name goes on its own line: long names ("Inside, small room") would be cut off in the metric.
-        right.markdown(f"**{top['name']}**")
+            top = prediction["top_classes"][1]
+        right.metric(f"Skor “{top['name']}”", f"{top['score']:.1%}")
         if prediction["cough_score"] < LOW_COUGH_SCORE:
             st.warning("YAMNet hampir tidak mendengar batuk pada bagian ini. Pastikan audio berisi suara batuk yang jelas.")
         elif prediction["silence_score"] > HIGH_SILENCE_SCORE:
