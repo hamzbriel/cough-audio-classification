@@ -1,40 +1,277 @@
-html,body,[class*="css"],.stApp {font-family:'DM Sans',sans-serif;}
-h1,h2,h3 {font-family:'Manrope',sans-serif!important;letter-spacing:-.04em;}
-.block-container {max-width:1330px;padding:2.5rem 2.6rem 2rem;}
-[data-testid="stHeader"] {background:transparent;}
-[data-testid="stSidebar"] {background:#122F37;}
-[data-testid="stSidebar"] * {color:#E6F0EF;}
-[data-testid="stSidebar"] [data-baseweb="slider"] * {color:#D8F4EF;}
-[data-testid="stSidebar"] .stButton button {background:#25474D;border-color:#537376;}
-[data-testid="stSidebar"] .stButton button:hover {border-color:#A4DBCE;}
-[data-testid="stSidebar"] [data-testid="stCaptionContainer"] {opacity:.8;}
-[data-testid="stVerticalBlockBorderWrapper"]>div {border-radius:18px;}
-.stButton button {border-radius:10px;min-height:45px;font-weight:600;}
-[data-testid="stBaseButton-primary"] {box-shadow:0 5px 14px #087F7420;}
-[data-testid="stFileUploader"] section {background:#F6FAF9;border-radius:14px;border:1px dashed #9CBDB7;}
-.brand {font-size:26px;font-weight:800;letter-spacing:-1px;margin-bottom:4px;}
-.brand small {color:#90D7C7;font-size:13px;letter-spacing:1px;}
-.side-rule {height:1px;background:#355159;margin:25px 0;}
-.eyebrow {font-size:11px;font-weight:700;letter-spacing:1.7px;color:#087F74;margin-bottom:12px;}
-.pill {display:inline-block;background:#DFEEE9;color:#166D61;padding:6px 12px;border-radius:30px;font-size:11px;font-weight:700;letter-spacing:.5px;}
-.hero {background:linear-gradient(110deg,#E5F1EB,#EDF4F0 65%,#E0EDE8);padding:28px 30px;border:1px solid #D3E5DC;border-radius:22px;margin:19px 0 23px;position:relative;overflow:hidden;}
-.hero h1 {font-size:38px;line-height:1.19;margin:0 0 12px;color:#153D36;max-width:530px;}
-.hero p {color:#4C6861;margin:0;max-width:550px;font-size:14px;line-height:1.7;}
-.hero-wave {position:absolute;right:20px;top:28px;width:28%;opacity:.75;}
-.section-title {font-family:'Manrope',sans-serif;font-weight:800;font-size:19px;margin-bottom:4px;letter-spacing:-.5px;}
-.section-subtitle {font-size:13px;color:#6A7D84;margin-bottom:18px;line-height:1.6;}
-.step {font-size:10px;color:#088274;letter-spacing:1.7px;font-weight:700;margin-bottom:8px;}
-.empty {text-align:center;padding:42px 14px 30px;color:#6C8084;}
-.empty .circle {margin:0 auto 20px;width:88px;height:88px;border-radius:50%;border:1px solid #CAE0D9;display:flex;align-items:center;justify-content:center;background:#ECF5F0;font-size:31px;color:#087F74;}
-.empty h3 {font-size:20px;color:#304D50;}
-.empty p {font-size:13px;line-height:1.8;max-width:270px;margin:auto;}
-.result-label {font-family:'Manrope',sans-serif;font-size:32px;font-weight:800;letter-spacing:-1px;color:#126C60;margin:8px 0;}
-.result-label.wet {color:#325A86;}
-.result-sub {font-size:13px;color:#667B80;line-height:1.7;}
-.score-track {height:12px;background:#E6EFED;border-radius:10px;position:relative;margin:12px 0 8px;}
-.score-fill {height:100%;background:#087F74;border-radius:10px;}
-.score-threshold {position:absolute;top:-5px;width:2px;height:22px;background:#BA6F42;}
-.score-labels {display:flex;justify-content:space-between;font-size:11px;color:#6F8085;}
-.footnote {font-size:12px;color:#71858A;line-height:1.8;border-top:1px solid #DEE7E5;padding-top:17px;margin-top:25px;}
-.mini-note {font-size:12px;color:#687E80;line-height:1.8;background:#F0F5F3;border-radius:10px;padding:12px 14px;}
-@media(max-width:800px){.block-container{padding:1.5rem 1rem;}.hero{padding:24px;}.hero h1{font-size:30px;}.hero-wave{display:none;}}
+/*
+ * CoughLab custom styles.
+ *
+ * Colours come from CSS variables written by ui/theme.py, so the same rules
+ * work in light and dark mode. Rules follow Modern Web Guidance:
+ * rem-based sizes, readable line lengths, visible keyboard focus,
+ * reduced motion, and Windows High Contrast support.
+ */
+
+/* ---------- Layout ---------- */
+.block-container {
+  max-width: 80rem;
+  padding: 2.5rem 2.5rem 2rem;
+}
+
+[data-testid="stHeader"] {
+  background: transparent;
+}
+
+/* One clear focus ring for keyboard users on every interactive element. */
+:focus-visible {
+  outline: 2px solid var(--color-accent) !important;
+  outline-offset: 2px;
+}
+
+/* ---------- Typography helpers ---------- */
+h1, h2, h3 {
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.eyebrow,
+.step {
+  margin-bottom: 0.5rem;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.section-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+.section-subtitle {
+  max-width: 60ch;
+  margin-bottom: 1rem;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.pill {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+/* ---------- Sidebar ---------- */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  background: var(--color-text);
+  color: var(--color-bg);
+}
+
+.side-rule {
+  height: 1px;
+  margin: 1.5rem 0;
+  background: var(--color-border);
+}
+
+/* ---------- Hero ---------- */
+.hero {
+  position: relative;
+  display: grid;
+  gap: 0.75rem;
+  margin: 1.25rem 0 1.5rem;
+  padding: 2rem 0 2rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.hero h1 {
+  max-width: 18ch;
+  margin: 0;
+  padding: 0;
+  font-size: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.hero p {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 1.0625rem;
+  line-height: 1.7;
+}
+
+.hero-wave {
+  position: absolute;
+  top: 2rem;
+  right: 0;
+  width: 26%;
+  color: var(--color-accent);
+}
+
+/* ---------- Empty state ---------- */
+.empty {
+  padding: 2.5rem 1rem 2rem;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: 0.75rem;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.empty .circle {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  margin: 0 auto 1rem;
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-accent);
+  font-size: 1.75rem;
+}
+
+.empty h3 {
+  color: var(--color-text);
+  font-size: 1.25rem;
+}
+
+.empty p {
+  max-width: 34ch;
+  margin: auto;
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+
+/* ---------- Result ---------- */
+.result-label {
+  display: inline-block;
+  margin: 0.5rem 0;
+  padding: 0.375rem 1rem;
+  border-radius: 999px;
+  background: var(--color-dry-soft);
+  color: var(--color-dry);
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.result-label.wet {
+  background: var(--color-wet-soft);
+  color: var(--color-wet);
+}
+
+.result-sub {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+
+/* Score bar: fill = wet score, vertical ink line = threshold. */
+.score-track {
+  position: relative;
+  height: 0.75rem;
+  margin: 0.75rem 0 0.5rem;
+  border-radius: 999px;
+  background: var(--color-border);
+}
+
+.score-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-dry);
+  transition: width 250ms ease-out;
+}
+
+.score-fill.wet {
+  background: var(--color-wet);
+}
+
+.score-threshold {
+  position: absolute;
+  top: -0.35rem;
+  width: 3px;
+  height: 1.45rem;
+  translate: -50%;
+  border-radius: 2px;
+  background: var(--color-text);
+  box-shadow: 0 0 0 2px var(--color-bg);
+}
+
+.score-labels {
+  display: flex;
+  justify-content: space-between;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+/* ---------- Notes ---------- */
+.mini-note {
+  padding: 0.75rem 0.875rem;
+  border-radius: 0.625rem;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.7;
+}
+
+.footnote {
+  max-width: 75ch;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.8;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 50rem) {
+  .block-container {
+    padding: 1.5rem 1rem;
+  }
+
+  .hero-wave {
+    display: none;
+  }
+}
+
+/* Users who ask the OS for less motion get no animation. */
+@media (prefers-reduced-motion: reduce) {
+  .score-fill {
+    transition: none;
+  }
+}
+
+/* Windows High Contrast removes backgrounds, so keep visible borders. */
+@media (forced-colors: active) {
+  .score-track,
+  .result-label,
+  .mini-note {
+    border: 1px solid CanvasText;
+  }
+
+  .score-fill {
+    background: Highlight;
+  }
+
+  .score-threshold {
+    background: CanvasText;
+  }
+}

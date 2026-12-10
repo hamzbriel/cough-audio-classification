@@ -1,10 +1,31 @@
+# Streamlit settings for CoughLab.
+# Theme colours follow the UI UX Pro Max "Minimalism & Swiss Style" design system:
+# ink + white for structure, one blue accent for interaction, and colours with
+# enough contrast (WCAG AA) in both light and dark mode.
+
 [theme]
-base = "light"
-primaryColor = "#087F74"
-backgroundColor = "#F5F7F8"
-secondaryBackgroundColor = "#EAF1F0"
-textColor = "#182C37"
-font = "sans serif"
+# Figtree for headings, Noto Sans for body text (loaded from Google Fonts).
+font = "Noto Sans:https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&display=swap, sans-serif"
+headingFont = "Figtree:https://fonts.googleapis.com/css2?family=Figtree:wght@600;700;800&display=swap, sans-serif"
+baseRadius = "medium"
+buttonRadius = "medium"
+showWidgetBorder = true
+
+[theme.light]
+primaryColor = "#2563EB"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F8FAFC"
+textColor = "#0F172A"
+borderColor = "#E2E8F0"
+linkColor = "#1D4ED8"
+
+[theme.dark]
+primaryColor = "#2563EB"
+backgroundColor = "#0B1120"
+secondaryBackgroundColor = "#111A2E"
+textColor = "#E2E8F0"
+borderColor = "#26324D"
+linkColor = "#93C5FD"
 
 [server]
 maxUploadSize = 20

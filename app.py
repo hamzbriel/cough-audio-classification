@@ -1,7 +1,6 @@
 import hashlib
 import json
 from datetime import datetime, timezone
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -11,16 +10,17 @@ from coughlab import (
     CoughPredictor, SAMPLE_RATE, decode_audio, label_from_score,
     prepare_waveform, read_config, select_segment, wav_bytes
 )
+from ui.theme import apply_theme, color
 
 st.set_page_config(
     page_title="CoughLab · Klasifikasi suara batuk",
-    page_icon="🎙️",
+    page_icon="∿",
     layout="wide"
 )
 
-# Tampilan dipisahkan dari alur aplikasi agar kode mudah dibaca.
-style = (Path(__file__).resolve().parent / "style.css").read_text(encoding="utf-8")
-st.markdown(f"<style>{style}</style>", unsafe_allow_html=True)
+# Tampilan dipisahkan dari alur aplikasi agar kode mudah dibaca:
+# warna ada di ui/theme.py, aturan CSS di style.css.
+apply_theme()
 
 
 @st.cache_resource(show_spinner=False)
@@ -44,7 +44,7 @@ def reset_recording():
 config = read_config()
 
 with st.sidebar:
-    st.markdown('<div class="brand">◉ CoughLab <small>/ AUDIO</small></div>', unsafe_allow_html=True)
+    st.markdown('<div class="brand"><span class="brand-mark" aria-hidden="true">∿</span>CoughLab</div>', unsafe_allow_html=True)
     st.caption("Eksplorasi pola suara batuk")
     st.markdown('<div class="side-rule"></div>', unsafe_allow_html=True)
     st.markdown("### Pengaturan analisis")
@@ -74,8 +74,7 @@ st.markdown("""
   <h1>Dengarkan batuk.<br>Kenali polanya.</h1>
   <p>Unggah atau rekam suara batuk, dengarkan ulang, lalu lihat prediksi batuk kering atau basah.</p>
   <svg class="hero-wave" viewBox="0 0 260 140" aria-hidden="true">
-    <circle cx="130" cy="70" r="66" fill="#D1E6DB"/>
-    <g stroke="#197969" stroke-width="5" stroke-linecap="round">
+    <g stroke="currentColor" stroke-width="5" stroke-linecap="round">
       <path d="M25 64v12m14-25v38m14-47v56m14-39v22m14-43v64m14-90v116m14-83v50m14-69v88m14-104v120m14-81v42m14-65v88m14-56v24m14-45v66m14-44v22m14-16v10"/>
     </g>
   </svg>
@@ -152,7 +151,7 @@ with input_col:
                     })
                     st.line_chart(
                         waveform_table, x="Waktu (detik)", y="Amplitude",
-                        height=145, color="#087F74"
+                        height=145, color=color("accent")
                     )
                 if len(segment) / SAMPLE_RATE > 10.1:
                     st.info("Audio lebih panjang dari rekaman pada data pelatihan. Anda dapat memilih bagian batuk sekitar 5–10 detik.")
@@ -203,8 +202,8 @@ with result_col:
             left, right = st.columns(2)
             left.metric("Wet score", f"{score:.3f}")
             right.metric("Threshold wet", f"{threshold:.2f}")
-            st.markdown(f'<div class="score-track"><div class="score-fill" style="width:{score * 100:.3f}%"></div><div class="score-threshold" style="left:{threshold * 100:.3f}%"></div></div><div class="score-labels"><span>0 · arah dry</span><span>arah wet · 1</span></div>', unsafe_allow_html=True)
-            st.caption("Garis jingga menunjukkan threshold. Score ≥ threshold diprediksi wet. Score ini belum dikalibrasi sebagai probabilitas klinis.")
+            st.markdown(f'<div class="score-track"><div class="score-fill {label}" style="width:{score * 100:.3f}%"></div><div class="score-threshold" style="left:{threshold * 100:.3f}%"></div></div><div class="score-labels"><span>0 · arah dry</span><span>arah wet · 1</span></div>', unsafe_allow_html=True)
+            st.caption("Garis vertikal menunjukkan threshold. Score ≥ threshold diprediksi wet. Score ini belum dikalibrasi sebagai probabilitas klinis.")
             if abs(score - threshold) < 0.1:
                 st.info("Score dekat dengan threshold. Perubahan kecil pada parameter dapat mengubah label.")
             st.markdown(f"**Audio dianalisis:** {end - start:.2f} detik")
