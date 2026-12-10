@@ -66,12 +66,18 @@ Di Linux/macOS gunakan `.venv/bin/python -m streamlit run app.py`.
 ```text
 cough-audio-classification/
 ├── README.md
-├── app.py                              # Alur halaman: sidebar, input, hasil, penjelasan
+├── app.py                              # Titik masuk: menyusun keempat bagian halaman
+├── sections/                           # Satu file per bagian halaman
+│   ├── state.py                        # Model ter-cache, memori sesi, callback tombol
+│   ├── sidebar.py                      # 1. Tema, pengaturan, info model
+│   ├── audio_input.py                  # 2. Upload/rekam, pilih segmen, jalankan model
+│   ├── result.py                       # 3. Label, score bar, ekspor JSON
+│   └── explanation.py                  # 4. Penjelasan XAI
 ├── coughlab/                           # Logika model, tanpa Streamlit
 │   ├── audio.py                        # Decoding, validasi, dan preprocessing audio
 │   └── model.py                        # CoughPredictor: predict() dan analyze() (XAI)
-├── ui/                                 # Potongan tampilan Streamlit
-│   ├── theme.py                        # Token warna mode terang/gelap
+├── ui/                                 # Komponen tampilan yang dipakai ulang
+│   ├── theme.py                        # Token warna dan pilihan tema Sistem/Terang/Gelap
 │   ├── components.py                   # Blok HTML: hero, label hasil, score bar, dll.
 │   └── charts.py                       # Waveform, grafik temporal, dan kelas AudioSet
 ├── style.css                           # Aturan CSS (warna diambil dari ui/theme.py)
@@ -101,7 +107,7 @@ cough-audio-classification/
 
 [Notebook terbaru](notebooks/cough_dry_wet_yamnet_dense.ipynb) digunakan untuk training, evaluasi, dan ekspor model. **Aplikasi tidak menjalankan training**: aplikasi memakai model yang sudah tersedia dalam `cough_project/models/`. Isi SavedModel harus tetap lengkap.
 
-Untuk membaca kode, mulai dari **`app.py`**: bagian paling bawah memanggil `render_sidebar()`, `render_input()`, `render_result()`, dan `render_explanation()` secara berurutan. Ikuti pemanggilan fungsi ke paket **`coughlab/`** untuk logika model dan ke **`ui/`** untuk tampilan. Setiap fungsi memiliki docstring.
+Untuk membaca kode, mulai dari **`app.py`** (sekitar 40 baris): file ini memanggil `render_sidebar()`, `render_input()`, `render_result()`, dan `render_explanation()` secara berurutan. Setiap fungsi berada di file sendiri dalam **`sections/`**, dengan urutan yang sama seperti di layar. Logika model ada di **`coughlab/`** (tanpa Streamlit), sedangkan komponen tampilan yang dipakai ulang ada di **`ui/`**. Setiap fungsi memiliki docstring.
 
 Notebook menyertakan output tabel dan grafik hasil eksperimen. Dataset/audio COUGHVID, cache fitur, dan ZIP hasil training tidak disertakan dalam repository. `docs/laporan-analisis.md` adalah catatan historis versi sebelumnya; ringkasan eksperimen terkini ada di README ini dan notebook terbaru.
 
@@ -174,7 +180,7 @@ Model dimuat sekali dan di-cache. Perubahan threshold langsung memperbarui label
 
 ## Desain antarmuka
 
-Tampilan mengikuti design system **UI UX Pro Max** gaya *Minimalism & Swiss Style*: dasar tinta dan putih, satu aksen biru, warna kelas **amber = kering** dan **biru = basah**, font Figtree untuk judul dan Noto Sans untuk teks. Aturan CSS mengikuti **Modern Web Guidance** (Google Chrome): kontras teks minimal 4,5:1, focus ring terlihat untuk keyboard, ukuran berbasis `rem`, dukungan *reduced motion* dan Windows High Contrast. Aplikasi otomatis mengikuti mode terang atau gelap sistem.
+Tampilan mengikuti design system **UI UX Pro Max** gaya *Minimalism & Swiss Style*: dasar tinta dan putih, satu aksen biru, warna kelas **amber = kering** dan **biru = basah**, font Figtree untuk judul dan Noto Sans untuk teks. Aturan CSS mengikuti **Modern Web Guidance** (Google Chrome): kontras teks minimal 4,5:1, focus ring terlihat untuk keyboard, ukuran berbasis `rem`, dukungan *reduced motion* dan Windows High Contrast. Tema dapat dipilih di sidebar: **Sistem** (mengikuti pengaturan komputer), **Terang**, atau **Gelap**.
 
 ## Hasil model dan keterbatasan
 
