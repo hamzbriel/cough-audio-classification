@@ -1,6 +1,6 @@
 # CoughLab
 
-Aplikasi Streamlit untuk memprediksi **batuk kering (dry)** atau **batuk basah (wet)** dari file audio atau rekaman mikrofon. Model YAMNet, scaler, dan Dense sudah tersedia di repository.
+Aplikasi Streamlit untuk memprediksi **batuk kering (dry)** atau **batuk basah (wet)** dari file audio atau rekaman mikrofon. Model YAMNet, scaler, dan Dense sudah tersedia di repository. Setiap prediksi disertai penjelasan (XAI): skor per potongan waktu dan suara yang dikenali YAMNet.
 
 ## Menjalankan aplikasi
 
@@ -51,20 +51,26 @@ Di Linux/macOS gunakan `.venv/bin/python -m streamlit run app.py`.
 
 ```text
 CoughLab/
-├── app.py                  # Antarmuka dan alur interaksi pengguna
-├── coughlab/               # Decoding audio (audio.py) dan prediksi model (model.py)
-├── style.css               # Desain visual
+├── app.py                  # Alur halaman: sidebar, input, hasil, penjelasan
+├── coughlab/               # Logika model, tanpa Streamlit
+│   ├── audio.py            # Decoding, validasi, dan preprocessing audio
+│   └── model.py            # CoughPredictor: predict() dan analyze() (XAI)
+├── ui/                     # Potongan tampilan
+│   ├── theme.py            # Token warna mode terang/gelap
+│   ├── components.py       # Blok HTML: hero, label hasil, score bar, dll.
+│   └── charts.py           # Waveform, grafik temporal, dan kelas AudioSet
+├── style.css               # Aturan CSS (warna diambil dari ui/theme.py)
 ├── requirements.txt        # Dependensi aplikasi
-├── .streamlit/config.toml  # Tema, batas upload, dan alamat lokal
+├── .streamlit/config.toml  # Tema terang/gelap, font, batas upload, alamat lokal
 ├── cough_project/
 │   ├── config.json         # Konfigurasi eksperimen dan metrik test
 │   └── models/             # YAMNet SavedModel, scaler, dan Dense
 ├── check_model.py          # Pemeriksaan checksum dan alur model
 ├── model_checksums.json    # Sidik file model untuk mendeteksi perubahan
-└── tests/                  # Pengujian audio, keamanan decoder, dan reset rekaman
+└── tests/                  # Pengujian audio, model/XAI, keamanan decoder, reset rekaman
 ```
 
-Untuk menjelaskan kode, mulai dari **`app.py`**, lalu ikuti pemanggilan fungsi ke paket **`coughlab/`**. Folder model adalah hasil pelatihan yang dipakai saat prediksi; isi SavedModel harus tetap lengkap. Konfigurasi eksperimen dipertahankan agar asal model dapat ditelusuri.
+Untuk menjelaskan kode, mulai dari **`app.py`**: bagian paling bawah memanggil `render_sidebar()`, `render_input()`, `render_result()`, dan `render_explanation()` secara berurutan. Ikuti pemanggilan fungsi ke paket **`coughlab/`** untuk logika model dan ke **`ui/`** untuk tampilan. Setiap fungsi memiliki docstring. Folder model adalah hasil pelatihan yang dipakai saat prediksi; isi SavedModel harus tetap lengkap. Konfigurasi eksperimen dipertahankan agar asal model dapat ditelusuri.
 
 ## Alur aplikasi untuk presentasi
 
@@ -82,15 +88,24 @@ flowchart TD
     J --> K{Score >= threshold?}
     K -->|Ya| L[Batuk basah]
     K -->|Tidak| M[Batuk kering]
+    G --> N[XAI temporal: Dense per frame + skor Cough]
+    G --> O[XAI semantik: kelas AudioSet teratas]
 ```
 
 1. **Input dan validasi:** `decode_audio()` menerima WAV, WEBM, OGG, MP3, M4A, atau FLAC, maksimal 20 MB dan 1–60 detik. FFmpeg mengubah audio menjadi mono 16 kHz.
 2. **Preprocessing:** `select_segment()` memilih bagian minimal 1 detik. `prepare_waveform()` membagi amplitude dengan peak hanya jika peak melebihi 1, sesuai notebook.
-3. **Ekstraksi fitur:** `CoughPredictor.predict()` menjalankan YAMNet dan merata-ratakan embedding sepanjang waktu menjadi 1024 fitur.
+3. **Ekstraksi fitur:** `CoughPredictor.analyze()` menjalankan YAMNet dan merata-ratakan embedding sepanjang waktu menjadi 1024 fitur.
 4. **Klasifikasi:** fitur distandardisasi dengan scaler hasil training, lalu Dense menghasilkan wet score. `label_from_score()` membandingkannya dengan threshold, default 0,50.
 5. **Hasil:** tampilkan label, score, dan threshold; hasil bisa diunduh sebagai JSON.
+6. **Penjelasan (XAI):** dua analisis dari notebook.
+   - *Temporal:* kepala Dense diterapkan ke embedding setiap frame (jendela 0,96 detik, langkah 0,48 detik) dan ditampilkan bersama skor "Cough" YAMNet. Model dilatih pada rata-rata frame, sehingga skor per frame hanya ilustrasi.
+   - *Semantik:* lima kelas AudioSet dengan skor rata-rata tertinggi, serta skor Cough dan Silence. Aplikasi memberi peringatan jika audio hampir tidak berisi batuk atau sebagian besar hening.
 
 Model dimuat sekali dan di-cache. Perubahan threshold langsung memperbarui label tanpa menjalankan model ulang. Mengubah segmen memerlukan analisis ulang. **Reset rekaman** menghapus rekaman serta hasil lama; **Reset parameter ke default** memulihkan threshold dan pilihan audio utuh.
+
+## Desain antarmuka
+
+Tampilan mengikuti design system **UI UX Pro Max** gaya *Minimalism & Swiss Style*: dasar tinta dan putih, satu aksen biru, warna kelas **amber = kering** dan **biru = basah**, font Figtree untuk judul dan Noto Sans untuk teks. Aturan CSS mengikuti **Modern Web Guidance** (Google Chrome): kontras teks minimal 4,5:1, focus ring terlihat untuk keyboard, ukuran berbasis `rem`, dukungan *reduced motion* dan Windows High Contrast. Aplikasi otomatis mengikuti mode terang atau gelap sistem.
 
 ## Keamanan dan batas penggunaan
 
