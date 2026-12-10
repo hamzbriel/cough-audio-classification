@@ -20,7 +20,7 @@ from coughlab import (
     prepare_waveform, read_config, select_segment, wav_bytes
 )
 from ui import charts, components
-from ui.theme import apply_theme
+from ui.theme import apply_theme, theme_picker
 
 DEFAULT_THRESHOLD = 0.5
 # Scores closer than this to the threshold are flagged as uncertain.
@@ -82,6 +82,8 @@ def render_sidebar(config):
     with st.sidebar:
         components.brand()
         st.caption("Eksplorasi pola suara batuk")
+        components.divider()
+        theme_picker()
         components.divider()
 
         st.markdown("### Pengaturan analisis")
