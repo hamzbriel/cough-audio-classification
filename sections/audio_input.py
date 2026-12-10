@@ -15,7 +15,7 @@ def render_input(threshold, crop_enabled, show_waveform):
     """Draw the input card and return the prepared audio (or None) with its details."""
     selection = {"segment": None, "signature": None, "name": "", "start": 0.0, "end": 0.0}
 
-    with st.container(border=True):
+    with st.container(border=True, key="card_input"):
         components.section_header(
             "01 / Siapkan audio", "Sumber suara",
             "Gunakan rekaman batuk yang jelas dengan gangguan suara minimal."

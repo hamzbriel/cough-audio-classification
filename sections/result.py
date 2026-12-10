@@ -38,7 +38,7 @@ def build_export(selection, prediction, label, threshold, crop_enabled):
 
 def render_result(selection, prediction, threshold, crop_enabled):
     """Draw the result card."""
-    with st.container(border=True):
+    with st.container(border=True, key="card_result"):
         components.section_header(
             "02 / Hasil analisis", "Prediksi jenis batuk",
             "Hasil mengikuti audio dan parameter yang sedang dipilih."

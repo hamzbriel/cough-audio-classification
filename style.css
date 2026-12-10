@@ -17,6 +17,13 @@
   background: transparent;
 }
 
+/* Cards (st.container with a "card_..." key) sit on their own surface,
+   so they stand apart from the page background in light mode. */
+[class*="st-key-card_"] {
+  background: var(--color-card);
+  border-color: var(--color-border) !important;
+}
+
 /* One clear focus ring for keyboard users on every interactive element. */
 :focus-visible {
   outline: 2px solid var(--color-accent) !important;

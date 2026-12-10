@@ -17,12 +17,14 @@ STYLE_FILE = Path(__file__).resolve().parents[1] / "style.css"
 # One entry per token: (light mode value, dark mode value).
 # Text colours meet a 4.5:1 contrast ratio on their background (WCAG AA).
 TOKENS = {
-    "bg": ("#FFFFFF", "#0B1120"),
+    # Light mode: a soft grey page so the white cards stand out.
+    "bg": ("#F1F5F9", "#0B1120"),
+    "card": ("#FFFFFF", "#111A2E"),
     "surface": ("#F8FAFC", "#111A2E"),
     "text": ("#0F172A", "#E2E8F0"),
-    "text-muted": ("#475569", "#94A3B8"),
-    "border": ("#E2E8F0", "#26324D"),
-    "border-strong": ("#94A3B8", "#475569"),
+    "text-muted": ("#334155", "#94A3B8"),
+    "border": ("#CBD5E1", "#26324D"),
+    "border-strong": ("#64748B", "#475569"),
     "accent": ("#2563EB", "#60A5FA"),
     # Class colours: amber = dry, blue = wet.
     "dry": ("#B45309", "#FBBF24"),

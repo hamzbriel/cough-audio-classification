@@ -16,7 +16,7 @@ def render_explanation(selection, prediction, threshold):
     st.caption("Dua penjelasan dari notebook pelatihan: skor per potongan waktu dan suara yang dikenali YAMNet.")
     timeline_col, classes_col = st.columns([3, 2], gap="large")
 
-    with timeline_col, st.container(border=True):
+    with timeline_col, st.container(border=True, key="card_timeline"):
         components.section_header(
             "03 / Penjelasan temporal", "Skor per potongan waktu",
             f"YAMNet memotong audio menjadi jendela {prediction['frame_window_seconds']:.2f} detik setiap "
@@ -31,7 +31,7 @@ def render_explanation(selection, prediction, threshold):
         with st.expander("Lihat data sebagai tabel"):
             st.dataframe(charts.timeline_table(prediction, selection["start"]), hide_index=True, use_container_width=True)
 
-    with classes_col, st.container(border=True):
+    with classes_col, st.container(border=True, key="card_classes"):
         components.section_header(
             "04 / Penjelasan semantik", "Apa yang didengar YAMNet",
             "Lima kelas AudioSet dengan skor rata-rata tertinggi, untuk memeriksa apakah audio memang berisi batuk."

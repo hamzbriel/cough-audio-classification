@@ -13,10 +13,10 @@ showWidgetBorder = true
 
 [theme.light]
 primaryColor = "#2563EB"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F8FAFC"
+backgroundColor = "#F1F5F9"
+secondaryBackgroundColor = "#FFFFFF"
 textColor = "#0F172A"
-borderColor = "#E2E8F0"
+borderColor = "#CBD5E1"
 linkColor = "#1D4ED8"
 
 [theme.dark]
