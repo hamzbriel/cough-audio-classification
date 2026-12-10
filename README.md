@@ -174,7 +174,7 @@ flowchart TD
 5. **Hasil:** tampilkan label, score, dan threshold; hasil bisa diunduh sebagai JSON.
 6. **Penjelasan (XAI):** dua analisis dari notebook.
    - *Temporal:* kepala Dense diterapkan ke embedding setiap frame (jendela 0,96 detik, langkah 0,48 detik) dan ditampilkan bersama skor "Cough" YAMNet. Model dilatih pada rata-rata frame, sehingga skor per frame hanya ilustrasi.
-   - *Semantik:* lima kelas AudioSet dengan skor rata-rata tertinggi, serta skor Cough dan Silence. Aplikasi memberi peringatan jika audio hampir tidak berisi batuk atau sebagian besar hening.
+   - *Semantik:* lima kelas AudioSet dengan skor rata-rata tertinggi, serta skor Cough dibandingkan kelas teratas yang terdeteksi (atau kelas berikutnya jika kelas teratasnya Cough). Aplikasi memberi peringatan jika audio hampir tidak berisi batuk atau sebagian besar hening.
 
 Model dimuat sekali dan di-cache. Perubahan threshold langsung memperbarui label tanpa menjalankan model ulang. Mengubah segmen memerlukan analisis ulang. **Reset rekaman** menghapus rekaman serta hasil lama; **Reset parameter ke default** memulihkan threshold dan pilihan audio utuh.
 
