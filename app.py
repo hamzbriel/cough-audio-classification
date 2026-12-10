@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from inference import (
+from coughlab import (
     CoughPredictor, SAMPLE_RATE, decode_audio, label_from_score,
     prepare_waveform, read_config, select_segment, wav_bytes
 )

@@ -52,7 +52,7 @@ Di Linux/macOS gunakan `.venv/bin/python -m streamlit run app.py`.
 ```text
 CoughLab/
 ├── app.py                  # Antarmuka dan alur interaksi pengguna
-├── inference.py            # Validasi, decoding, preprocessing, dan prediksi
+├── coughlab/               # Decoding audio (audio.py) dan prediksi model (model.py)
 ├── style.css               # Desain visual
 ├── requirements.txt        # Dependensi aplikasi
 ├── .streamlit/config.toml  # Tema, batas upload, dan alamat lokal
@@ -64,7 +64,7 @@ CoughLab/
 └── tests/                  # Pengujian audio, keamanan decoder, dan reset rekaman
 ```
 
-Untuk menjelaskan kode, mulai dari **`app.py`**, lalu ikuti pemanggilan fungsi ke **`inference.py`**. Folder model adalah hasil pelatihan yang dipakai saat prediksi; isi SavedModel harus tetap lengkap. Konfigurasi eksperimen dipertahankan agar asal model dapat ditelusuri.
+Untuk menjelaskan kode, mulai dari **`app.py`**, lalu ikuti pemanggilan fungsi ke paket **`coughlab/`**. Folder model adalah hasil pelatihan yang dipakai saat prediksi; isi SavedModel harus tetap lengkap. Konfigurasi eksperimen dipertahankan agar asal model dapat ditelusuri.
 
 ## Alur aplikasi untuk presentasi
 
