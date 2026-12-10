@@ -1,108 +1,132 @@
+"""CoughLab: Streamlit app that classifies a cough recording as dry or wet.
+
+How the page works (Streamlit reruns this file top to bottom on every click):
+    1. Sidebar   — analysis settings and model information
+    2. Left card — upload or record audio, pick a segment, preview it
+    3. Right card — prediction, score bar and JSON export
+
+The model code lives in the `coughlab` package; page pieces live in `ui/`.
+"""
+
 import hashlib
 import json
 from datetime import datetime, timezone
 
-import numpy as np
-import pandas as pd
 import streamlit as st
 
 from coughlab import (
     CoughPredictor, SAMPLE_RATE, decode_audio, label_from_score,
     prepare_waveform, read_config, select_segment, wav_bytes
 )
-from ui.theme import apply_theme, color
+from ui import charts, components
+from ui.theme import apply_theme
 
-st.set_page_config(
-    page_title="CoughLab · Klasifikasi suara batuk",
-    page_icon="∿",
-    layout="wide"
-)
+DEFAULT_THRESHOLD = 0.5
+# Scores closer than this to the threshold are flagged as uncertain.
+UNCERTAIN_MARGIN = 0.1
+# COUGHVID training clips are at most ~10 s; longer input is unlike the training data.
+TRAINING_CLIP_SECONDS = 10.1
+AUDIO_FORMATS = ["wav", "webm", "ogg", "mp3", "m4a", "flac"]
 
-# Tampilan dipisahkan dari alur aplikasi agar kode mudah dibaca:
-# warna ada di ui/theme.py, aturan CSS di style.css.
+st.set_page_config(page_title="CoughLab · Klasifikasi suara batuk", page_icon="∿", layout="wide")
 apply_theme()
 
 
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
 @st.cache_resource(show_spinner=False)
 def load_predictor():
+    """Load YAMNet and the Dense head once; Streamlit keeps it between reruns."""
     return CoughPredictor()
 
 
 def reset_settings():
-    st.session_state["threshold"] = 0.5
+    """Button callback: put the sidebar settings back to their defaults."""
+    st.session_state["threshold"] = DEFAULT_THRESHOLD
     st.session_state["crop_audio"] = False
 
 
 def reset_recording():
+    """Button callback: forget the recording and its result, keep the settings.
+
+    Changing the microphone widget's key makes Streamlit create a fresh, empty recorder.
+    """
     st.session_state["microphone_generation"] = st.session_state.get("microphone_generation", 0) + 1
     for key in list(st.session_state):
         if key in {"last_prediction", "decode_key", "decoded_audio"} or key.startswith("range_"):
             del st.session_state[key]
 
 
-# 1. Pengaturan analisis dan informasi model.
-config = read_config()
+def decode_cached(raw_bytes, name):
+    """Decode the upload once and reuse it on later reruns (decoding runs FFmpeg)."""
+    decode_key = (hashlib.sha256(raw_bytes).hexdigest(), name)
+    if st.session_state.get("decode_key") != decode_key:
+        st.session_state["decoded_audio"] = decode_audio(raw_bytes, name)
+        st.session_state["decode_key"] = decode_key
+    return st.session_state["decoded_audio"], decode_key[0]
 
-with st.sidebar:
-    st.markdown('<div class="brand"><span class="brand-mark" aria-hidden="true">∿</span>CoughLab</div>', unsafe_allow_html=True)
-    st.caption("Eksplorasi pola suara batuk")
-    st.markdown('<div class="side-rule"></div>', unsafe_allow_html=True)
-    st.markdown("### Pengaturan analisis")
-    threshold = st.slider(
-        "Threshold prediksi wet", min_value=0.05, max_value=0.95,
-        value=0.5, step=0.01, key="threshold",
-        help="Score wet ≥ threshold menghasilkan prediksi batuk basah."
-    )
-    st.caption("Threshold lebih rendah membuat model lebih mudah memilih wet. Nilai default: 0,50.")
-    crop_enabled = st.toggle("Pilih bagian audio", value=False, key="crop_audio")
-    st.caption("Aktifkan untuk menganalisis rentang waktu tertentu.")
-    show_waveform = st.toggle("Tampilkan waveform", value=True)
-    st.button("Reset parameter ke default", on_click=reset_settings, use_container_width=True)
-    st.markdown('<div class="side-rule"></div>', unsafe_allow_html=True)
-    st.markdown("**Model penelitian**")
-    st.caption("YAMNet pretrained + Dense\n\nAudio mono · 16 kHz · mean pooling")
-    with st.expander("Hasil pengujian notebook"):
-        metrics = config["test_metrics"]
-        st.write(f"Macro-F1: **{metrics['macro_f1']:.4f}**")
-        st.write(f"Accuracy: **{metrics['accuracy']:.2%}**")
-        st.caption("338 rekaman test, dibagi per rekaman. Recall wet 49,37%. Hasil ini menggunakan audio utuh dan threshold 0,50.")
 
-st.markdown('<span class="pill">SUARA BATUK · DRY / WET</span>', unsafe_allow_html=True)
-st.markdown("""
-<div class="hero">
-  <div class="eyebrow">DARI SUARA MENJADI POLA</div>
-  <h1>Dengarkan batuk.<br>Kenali polanya.</h1>
-  <p>Unggah atau rekam suara batuk, dengarkan ulang, lalu lihat prediksi batuk kering atau basah.</p>
-  <svg class="hero-wave" viewBox="0 0 260 140" aria-hidden="true">
-    <g stroke="currentColor" stroke-width="5" stroke-linecap="round">
-      <path d="M25 64v12m14-25v38m14-47v56m14-39v22m14-43v64m14-90v116m14-83v50m14-69v88m14-104v120m14-81v42m14-65v88m14-56v24m14-45v66m14-44v22m14-16v10"/>
-    </g>
-  </svg>
-</div>
-""", unsafe_allow_html=True)
+# ---------------------------------------------------------------------------
+# 1. Sidebar: settings and model information
+# ---------------------------------------------------------------------------
 
-input_col, result_col = st.columns([1.3, 1], gap="large")
-audio = None
-segment = None
-source = None
-signature = None
-source_name = ""
-start = 0.0
-end = 0.0
+def render_sidebar(config):
+    """Draw the sidebar and return the chosen settings."""
+    with st.sidebar:
+        components.brand()
+        st.caption("Eksplorasi pola suara batuk")
+        components.divider()
 
-# 2. Input audio, preprocessing, preview, lalu prediksi.
-with input_col:
+        st.markdown("### Pengaturan analisis")
+        threshold = st.slider(
+            "Threshold prediksi wet", min_value=0.05, max_value=0.95,
+            value=DEFAULT_THRESHOLD, step=0.01, key="threshold",
+            help="Score wet ≥ threshold menghasilkan prediksi batuk basah."
+        )
+        st.caption("Threshold lebih rendah membuat model lebih mudah memilih wet. Nilai default: 0,50.")
+        crop_enabled = st.toggle("Pilih bagian audio", value=False, key="crop_audio")
+        st.caption("Aktifkan untuk menganalisis rentang waktu tertentu.")
+        show_waveform = st.toggle("Tampilkan waveform", value=True)
+        st.button("Reset parameter ke default", on_click=reset_settings, use_container_width=True)
+        components.divider()
+
+        st.markdown("**Model penelitian**")
+        st.caption("YAMNet pretrained + Dense\n\nAudio mono · 16 kHz · mean pooling")
+        with st.expander("Hasil pengujian notebook"):
+            metrics = config["test_metrics"]
+            st.write(f"Macro-F1: **{metrics['macro_f1']:.4f}**")
+            st.write(f"Accuracy: **{metrics['accuracy']:.2%}**")
+            st.caption(
+                "338 rekaman test, dibagi per rekaman. Recall wet 49,37%. "
+                "Hasil ini menggunakan audio utuh dan threshold 0,50."
+            )
+    return threshold, crop_enabled, show_waveform
+
+
+# ---------------------------------------------------------------------------
+# 2. Left card: audio input, segment, preview and the analysis button
+# ---------------------------------------------------------------------------
+
+def render_input(threshold, crop_enabled, show_waveform):
+    """Draw the input card and return the prepared audio (or None) with its details."""
+    selection = {"segment": None, "signature": None, "name": "", "start": 0.0, "end": 0.0}
+
     with st.container(border=True):
-        st.markdown('<div class="step">01 / SIAPKAN AUDIO</div><div class="section-title">Sumber suara</div><div class="section-subtitle">Gunakan rekaman batuk yang jelas dengan gangguan suara minimal.</div>', unsafe_allow_html=True)
+        components.section_header(
+            "01 / Siapkan audio", "Sumber suara",
+            "Gunakan rekaman batuk yang jelas dengan gangguan suara minimal."
+        )
         mode = st.radio("Sumber audio", ["Upload audio", "Rekam mikrofon"], horizontal=True, label_visibility="collapsed")
         if mode == "Upload audio":
             source = st.file_uploader(
-                "Pilih file audio batuk",
-                type=["wav", "webm", "ogg", "mp3", "m4a", "flac"],
+                "Pilih file audio batuk", type=AUDIO_FORMATS,
                 help="Maksimal 20 MB dan durasi 60 detik."
             )
         else:
             st.caption("Izinkan akses mikrofon di browser. Rekam sekitar 5–10 detik, lalu hentikan rekaman.")
+            # A new key after "Reset rekaman" gives an empty recorder.
             source = st.audio_input(
                 "Rekam suara batuk", sample_rate=SAMPLE_RATE,
                 key=f"microphone_{st.session_state.get('microphone_generation', 0)}"
@@ -114,126 +138,156 @@ with input_col:
             )
 
         if source is None:
-            st.markdown('<div class="mini-note">Rekam di ruangan tenang. Beri jeda singkat di antara suara batuk, dan hindari berbicara selama rekaman.</div>', unsafe_allow_html=True)
+            components.note(
+                "Rekam di ruangan tenang. Beri jeda singkat di antara suara batuk, "
+                "dan hindari berbicara selama rekaman."
+            )
         else:
-            source_name = source.name
-            raw_bytes = source.getvalue()
-            source_hash = hashlib.sha256(raw_bytes).hexdigest()
-            decode_key = (source_hash, source_name)
             try:
-                if st.session_state.get("decode_key") != decode_key:
-                    audio = decode_audio(raw_bytes, source_name)
-                    st.session_state["decoded_audio"] = audio
-                    st.session_state["decode_key"] = decode_key
-                else:
-                    audio = st.session_state["decoded_audio"]
-
+                audio, source_hash = decode_cached(source.getvalue(), source.name)
                 duration = len(audio) / SAMPLE_RATE
-                end = duration
-                st.caption(f"{source_name} · {duration:.2f} detik · mono 16 kHz")
+                start, end = 0.0, duration
+                components.file_caption(source.name, duration)
                 if crop_enabled:
                     start, end = st.slider(
                         "Rentang analisis (detik)", min_value=0.0, max_value=float(duration),
-                        value=(0.0, float(duration)), step=0.01,
-                        key=f"range_{source_hash[:16]}"
+                        value=(0.0, float(duration)), step=0.01, key=f"range_{source_hash[:16]}"
                     )
-                segment = select_segment(audio, start, end)
-                segment = prepare_waveform(segment)
-                signature = (source_hash, round(start, 6), round(end, 6))
+                # Same preprocessing as the notebook: cut the segment, then scale only if the peak > 1.
+                segment = prepare_waveform(select_segment(audio, start, end))
 
                 st.markdown("**Preview audio sebelum analisis**")
                 st.audio(wav_bytes(segment), format="audio/wav")
                 if show_waveform:
-                    step = max(1, len(segment) // 1800)
-                    waveform_table = pd.DataFrame({
-                        "Waktu (detik)": np.arange(0, len(segment), step) / SAMPLE_RATE,
-                        "Amplitude": segment[::step]
-                    })
-                    st.line_chart(
-                        waveform_table, x="Waktu (detik)", y="Amplitude",
-                        height=145, color=color("accent")
-                    )
-                if len(segment) / SAMPLE_RATE > 10.1:
+                    charts.waveform(segment)
+                if len(segment) / SAMPLE_RATE > TRAINING_CLIP_SECONDS:
                     st.info("Audio lebih panjang dari rekaman pada data pelatihan. Anda dapat memilih bagian batuk sekitar 5–10 detik.")
-                if crop_enabled or threshold != 0.5:
+                if crop_enabled or threshold != DEFAULT_THRESHOLD:
                     st.caption("Parameter telah diubah. Metrik notebook berlaku untuk audio utuh dan threshold 0,50.")
+
+                selection.update(
+                    segment=segment, name=source.name, start=start, end=end,
+                    # Identifies "this file + this segment"; a stored result is shown only if it matches.
+                    signature=(source_hash, round(start, 6), round(end, 6)),
+                )
             except (ValueError, OSError, RuntimeError) as error:
                 st.error(str(error))
-                segment = None
-                signature = None
 
         run_analysis = st.button(
             "Analisis suara batuk", type="primary",
-            disabled=segment is None, use_container_width=True
+            disabled=selection["segment"] is None, use_container_width=True
         )
         if run_analysis:
-            try:
-                with st.spinner("Memuat model dan membaca pola suara…"):
-                    prediction = load_predictor().predict(segment)
-                st.session_state["last_prediction"] = {
-                    "signature": signature,
-                    **prediction
-                }
-            except Exception as error:
-                st.session_state.pop("last_prediction", None)
-                st.error("Analisis belum berhasil. Pastikan paket model dan dependensi sudah terpasang lengkap.")
-                with st.expander("Detail kesalahan"):
-                    st.code(str(error))
+            analyze(selection)
+    return selection
 
-# 3. Tampilkan label berdasarkan score dan threshold, lalu ekspor hasil.
-with result_col:
+
+def analyze(selection):
+    """Run the model on the selected segment and store the result in the session."""
+    try:
+        with st.spinner("Memuat model dan membaca pola suara…"):
+            prediction = load_predictor().predict(selection["segment"])
+        st.session_state["last_prediction"] = {"signature": selection["signature"], **prediction}
+    except Exception as error:  # show any failure on the page instead of crashing the app
+        st.session_state.pop("last_prediction", None)
+        st.error("Analisis belum berhasil. Pastikan paket model dan dependensi sudah terpasang lengkap.")
+        with st.expander("Detail kesalahan"):
+            st.code(str(error))
+
+
+# ---------------------------------------------------------------------------
+# 3. Right card: prediction, score bar and export
+# ---------------------------------------------------------------------------
+
+def current_prediction(selection):
+    """The stored result, but only if it belongs to the audio and segment shown now."""
+    prediction = st.session_state.get("last_prediction")
+    if prediction is None or selection["signature"] is None:
+        return None
+    return prediction if prediction["signature"] == selection["signature"] else None
+
+
+def build_export(selection, prediction, label, threshold, crop_enabled):
+    """Everything needed to reproduce this result, as a JSON-ready dict."""
+    return {
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        "filename": selection["name"],
+        "prediction": label,
+        "wet_score": prediction["wet_score"],
+        "threshold": threshold,
+        "audio_segment": {"start_seconds": selection["start"], "end_seconds": selection["end"]},
+        "sample_rate": SAMPLE_RATE,
+        "model": "YAMNet + Dense",
+        "frames": prediction["frames"],
+        "experimental_settings": crop_enabled or threshold != DEFAULT_THRESHOLD,
+        "note": "Prediksi eksperimen, bukan diagnosis medis."
+    }
+
+
+def render_result(selection, prediction, threshold, crop_enabled):
+    """Draw the result card."""
     with st.container(border=True):
-        st.markdown('<div class="step">02 / HASIL ANALISIS</div><div class="section-title">Prediksi jenis batuk</div><div class="section-subtitle">Hasil mengikuti audio dan parameter yang sedang dipilih.</div>', unsafe_allow_html=True)
-        last_prediction = st.session_state.get("last_prediction")
-        current_result = (
-            last_prediction is not None
-            and signature is not None
-            and last_prediction["signature"] == signature
+        components.section_header(
+            "02 / Hasil analisis", "Prediksi jenis batuk",
+            "Hasil mengikuti audio dan parameter yang sedang dipilih."
         )
-        if not current_result:
-            st.markdown('<div class="empty"><div class="circle">∿</div><h3>Siap mendengarkan</h3><p>Siapkan audio di sebelah kiri, dengarkan ulang, lalu pilih <b>Analisis suara batuk</b>.</p></div>', unsafe_allow_html=True)
-        else:
-            score = last_prediction["wet_score"]
-            label = label_from_score(score, threshold)
-            title = "Batuk basah" if label == "wet" else "Batuk kering"
-            st.markdown(f'<span class="pill">PREDIKSI MODEL</span><div class="result-label {label}">{title}</div>', unsafe_allow_html=True)
-            st.markdown('<div class="result-sub">Klasifikasi pola suara dari rekaman yang Anda pilih.</div>', unsafe_allow_html=True)
-            st.divider()
-            left, right = st.columns(2)
-            left.metric("Wet score", f"{score:.3f}")
-            right.metric("Threshold wet", f"{threshold:.2f}")
-            st.markdown(f'<div class="score-track"><div class="score-fill {label}" style="width:{score * 100:.3f}%"></div><div class="score-threshold" style="left:{threshold * 100:.3f}%"></div></div><div class="score-labels"><span>0 · arah dry</span><span>arah wet · 1</span></div>', unsafe_allow_html=True)
-            st.caption("Garis vertikal menunjukkan threshold. Score ≥ threshold diprediksi wet. Score ini belum dikalibrasi sebagai probabilitas klinis.")
-            if abs(score - threshold) < 0.1:
-                st.info("Score dekat dengan threshold. Perubahan kecil pada parameter dapat mengubah label.")
-            st.markdown(f"**Audio dianalisis:** {end - start:.2f} detik")
-            if crop_enabled:
-                st.caption(f"Rentang {start:.2f}–{end:.2f} detik dari rekaman asli.")
-            if threshold != 0.5:
-                st.caption("Label dihitung ulang menggunakan threshold pilihan Anda; score model tetap sama.")
-            export = {
-                "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-                "filename": source_name,
-                "prediction": label,
-                "wet_score": score,
-                "threshold": threshold,
-                "audio_segment": {"start_seconds": start, "end_seconds": end},
-                "sample_rate": SAMPLE_RATE,
-                "model": "YAMNet + Dense",
-                "frames": last_prediction["frames"],
-                "experimental_settings": crop_enabled or threshold != 0.5,
-                "note": "Prediksi eksperimen, bukan diagnosis medis."
-            }
-            st.download_button(
-                "Unduh hasil analisis · JSON",
-                data=json.dumps(export, indent=2, ensure_ascii=False),
-                file_name="coughlab_result.json",
-                mime="application/json",
-                use_container_width=True
-            )
+        if prediction is None:
+            components.empty_result()
+            return
+
+        score = prediction["wet_score"]
+        # The label is recomputed from the stored score, so moving the threshold needs no new analysis.
+        label = label_from_score(score, threshold)
+        components.result_label(label)
+        st.divider()
+
+        left, right = st.columns(2)
+        left.metric("Wet score", f"{score:.3f}")
+        right.metric("Threshold wet", f"{threshold:.2f}")
+        components.score_bar(score, threshold, label)
+        st.caption(
+            "Garis vertikal menunjukkan threshold. Score ≥ threshold diprediksi wet. "
+            "Score ini belum dikalibrasi sebagai probabilitas klinis."
+        )
+        if abs(score - threshold) < UNCERTAIN_MARGIN:
+            st.info("Score dekat dengan threshold. Perubahan kecil pada parameter dapat mengubah label.")
+
+        start, end = selection["start"], selection["end"]
+        st.markdown(f"**Audio dianalisis:** {end - start:.2f} detik")
+        if crop_enabled:
+            st.caption(f"Rentang {start:.2f}–{end:.2f} detik dari rekaman asli.")
+        if threshold != DEFAULT_THRESHOLD:
+            st.caption("Label dihitung ulang menggunakan threshold pilihan Anda; score model tetap sama.")
+
+        st.download_button(
+            "Unduh hasil analisis · JSON",
+            data=json.dumps(build_export(selection, prediction, label, threshold, crop_enabled), indent=2, ensure_ascii=False),
+            file_name="coughlab_result.json",
+            mime="application/json",
+            use_container_width=True
+        )
+
+
+def render_reading_guide():
+    """Short explanation of how to interpret the result."""
     with st.expander("Cara membaca hasil"):
         st.write("**Dry** berarti pola batuk kering; **wet** berarti pola batuk basah menurut classifier yang dilatih pada anotasi dokter COUGHVID.")
         st.write("Aplikasi mengasumsikan input berisi batuk. Suara bicara, musik, dan noise belum otomatis ditolak sebagai non-batuk.")
         st.write("Perubahan rentang audio memerlukan analisis ulang. Perubahan threshold langsung menghitung ulang label dari score yang sama.")
 
-st.markdown('<div class="footnote"><b>Prototipe penelitian.</b> Prediksi ini bukan diagnosis medis. Pada test notebook, model mengenali 39 dari 79 rekaman wet. Gunakan hasil untuk eksplorasi model, bukan untuk menentukan kondisi kesehatan.</div>', unsafe_allow_html=True)
+
+# ---------------------------------------------------------------------------
+# Page
+# ---------------------------------------------------------------------------
+
+threshold, crop_enabled, show_waveform = render_sidebar(read_config())
+components.hero()
+
+input_col, result_col = st.columns([1.3, 1], gap="large")
+with input_col:
+    selection = render_input(threshold, crop_enabled, show_waveform)
+with result_col:
+    render_result(selection, current_prediction(selection), threshold, crop_enabled)
+    render_reading_guide()
+
+components.footnote()
