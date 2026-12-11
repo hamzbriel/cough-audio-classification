@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
-from inference import CoughPredictor, SAMPLE_RATE
+from coughlab import CoughPredictor, SAMPLE_RATE
 
 root = Path(__file__).resolve().parent
 checksums = json.loads((root / "model_checksums.json").read_text(encoding="utf-8"))

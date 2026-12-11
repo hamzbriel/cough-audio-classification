@@ -7,7 +7,7 @@ import numpy as np
 from scipy.io import wavfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from inference import (
+from coughlab import (
     SAMPLE_RATE, decode_audio, label_from_score, prepare_waveform,
     select_segment, wav_bytes
 )
