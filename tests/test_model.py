@@ -28,6 +28,7 @@ class ClassMapTests(unittest.TestCase):
 class PredictorTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        # Load the model once for all tests in this class (loading is slow).
         cls.predictor = CoughPredictor()
 
     def test_analyze_matches_predict(self):
@@ -39,6 +40,7 @@ class PredictorTests(unittest.TestCase):
         self.assertEqual(analysis["frames"], prediction["frames"])
 
     def test_analyze_output_shape(self):
+        """One timeline entry per frame, scores in [0, 1], frames 0.48 s apart, classes sorted."""
         analysis = self.predictor.analyze(synthetic_tone(), top_k=3)
         self.assertEqual(len(analysis["timeline"]), analysis["frames"])
         self.assertEqual(len(analysis["top_classes"]), 3)
