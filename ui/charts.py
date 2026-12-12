@@ -44,6 +44,7 @@ def timeline(analysis, offset, threshold):
     Both scores share one 0–1 axis. Each point sits at the centre of its 0.96 s window.
     """
     table = timeline_table(analysis, offset)
+    # Middle of each window, e.g. a 0.00–0.96 s frame is drawn at 0.48 s.
     table["Waktu (detik)"] = (table["Mulai (detik)"] + table["Selesai (detik)"]) / 2
     # "Long" format (one row per point and series) is what Altair needs for a legend.
     long = table.melt(
@@ -52,6 +53,7 @@ def timeline(analysis, offset, threshold):
         var_name="Seri", value_name="Skor",
     ).replace({"Seri": {"Skor basah": WET_SERIES, "Skor Cough YAMNet": COUGH_SERIES}})
 
+    # Fixed order so the wet score is always blue and the YAMNet score always grey.
     series = [WET_SERIES, COUGH_SERIES]
     lines = alt.Chart(long).mark_line(strokeWidth=2, point=alt.OverlayMarkDef(size=40, filled=True)).encode(
         x=alt.X("Waktu (detik):Q", title="Waktu (detik)"),
@@ -69,6 +71,7 @@ def timeline(analysis, offset, threshold):
             alt.Tooltip("Skor:Q", format=".3f"),
         ],
     )
+    # Horizontal dashed line at the threshold: points above it sound "wet".
     threshold_line = alt.Chart(pd.DataFrame({"Threshold": [threshold]})).mark_rule(
         strokeDash=[4, 4], color=color("text"), opacity=0.6
     ).encode(y="Threshold:Q")

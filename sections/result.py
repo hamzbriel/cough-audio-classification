@@ -71,6 +71,7 @@ def render_result(selection, prediction, threshold, crop_enabled):
         if threshold != DEFAULT_THRESHOLD:
             st.caption("Label dihitung ulang menggunakan threshold pilihan Anda; score model tetap sama.")
 
+        # json.dumps turns the dict into text; ensure_ascii=False keeps characters like "–" readable.
         st.download_button(
             "Unduh hasil analisis · JSON",
             data=json.dumps(build_export(selection, prediction, label, threshold, crop_enabled), indent=2, ensure_ascii=False),
