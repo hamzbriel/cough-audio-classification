@@ -14,6 +14,7 @@ def render_explanation(selection, prediction, threshold):
     """The two XAI views from the training notebook, below the main cards."""
     st.markdown("### Mengapa model memberi skor ini?")
     st.caption("Dua penjelasan dari notebook pelatihan: skor per potongan waktu dan suara yang dikenali YAMNet.")
+    # Timeline gets more room (3 parts) than the class chart (2 parts).
     timeline_col, classes_col = st.columns([3, 2], gap="large")
 
     with timeline_col, st.container(border=True, key="card_timeline"):
@@ -45,6 +46,7 @@ def render_explanation(selection, prediction, threshold):
         if top["name"] == "Cough" and len(prediction["top_classes"]) > 1:
             top = prediction["top_classes"][1]
         right.metric(f"Skor “{top['name']}”", f"{top['score']:.1%}")
+        # At most one warning: "no cough" matters more than "too quiet".
         if prediction["cough_score"] < LOW_COUGH_SCORE:
             st.warning("YAMNet hampir tidak mendengar batuk pada bagian ini. Pastikan audio berisi suara batuk yang jelas.")
         elif prediction["silence_score"] > HIGH_SILENCE_SCORE:

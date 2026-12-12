@@ -8,12 +8,21 @@ from ui import charts, components
 
 # COUGHVID training clips are at most ~10 s; longer input is unlike the training data.
 TRAINING_CLIP_SECONDS = 10.1
+# Extensions offered in the upload dialog (the decoder checks them again).
 AUDIO_FORMATS = ["wav", "webm", "ogg", "mp3", "m4a", "flac"]
 
 
 def render_input(threshold, crop_enabled, show_waveform):
     """Draw the input card and return the prepared audio (or None) with its details."""
-    selection = {"segment": None, "signature": None, "name": "", "start": 0.0, "end": 0.0}
+    # What the rest of the page needs to know about the chosen audio.
+    # It stays empty (segment=None) until a valid file or recording is ready.
+    selection = {
+        "segment": None,     # the prepared waveform that goes into the model
+        "signature": None,   # identifies "this file + this segment"
+        "name": "",          # file name, shown and exported
+        "start": 0.0,        # selected start, in seconds of the original recording
+        "end": 0.0,          # selected end, in seconds
+    }
 
     with st.container(border=True, key="card_input"):
         components.section_header(
@@ -48,11 +57,12 @@ def render_input(threshold, crop_enabled, show_waveform):
             try:
                 audio, source_hash = decode_cached(source.getvalue(), source.name)
                 duration = len(audio) / SAMPLE_RATE
-                start, end = 0.0, duration
+                start, end = 0.0, duration  # whole recording unless the user picks a range
                 components.file_caption(source.name, duration)
                 if crop_enabled:
                     start, end = st.slider(
                         "Rentang analisis (detik)", min_value=0.0, max_value=float(duration),
+                        # One slider per file: the key contains the start of the file's fingerprint.
                         value=(0.0, float(duration)), step=0.01, key=f"range_{source_hash[:16]}"
                     )
                 # Same preprocessing as the notebook: cut the segment, then scale only if the peak > 1.
@@ -73,6 +83,7 @@ def render_input(threshold, crop_enabled, show_waveform):
                     signature=(source_hash, round(start, 6), round(end, 6)),
                 )
             except (ValueError, OSError, RuntimeError) as error:
+                # The audio helpers raise ValueError with a message written for the user.
                 st.error(str(error))
 
         run_analysis = st.button(
@@ -90,6 +101,8 @@ def analyze(selection):
         with st.spinner("Memuat model dan membaca pola suara…"):
             # analyze() returns the score plus the per-frame and AudioSet explanations.
             prediction = load_predictor().analyze(selection["segment"])
+        # Save the result together with the signature of the audio it belongs to.
+        # {**prediction} copies every field of the result into the new dict.
         st.session_state["last_prediction"] = {"signature": selection["signature"], **prediction}
     except Exception as error:  # show any failure on the page instead of crashing the app
         st.session_state.pop("last_prediction", None)

@@ -21,20 +21,25 @@ from sections.state import current_prediction
 from ui import components
 from ui.theme import apply_theme
 
+# Must be the first Streamlit call: browser tab title, icon and full-width layout.
 st.set_page_config(page_title="CoughLab · Klasifikasi suara batuk", page_icon="∿", layout="wide")
-apply_theme()
+apply_theme()  # colours for light/dark mode + style.css
 
+# 1. Sidebar: returns the settings the user picked.
 threshold, crop_enabled, show_waveform = render_sidebar(read_config())
 components.hero()
 
+# 2 and 3. Two columns side by side: input on the left (wider), result on the right.
 input_col, result_col = st.columns([1.3, 1], gap="large")
 with input_col:
     selection = render_input(threshold, crop_enabled, show_waveform)
+# The last result, but only if it still belongs to the audio shown now.
 prediction = current_prediction(selection)
 with result_col:
     render_result(selection, prediction, threshold, crop_enabled)
     render_reading_guide()
 
+# 4. The explanation only makes sense once there is a result.
 if prediction is not None:
     render_explanation(selection, prediction, threshold)
 

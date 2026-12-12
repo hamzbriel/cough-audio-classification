@@ -1,3 +1,8 @@
+"""App test: "Reset rekaman" clears the recording and result but keeps the settings.
+
+AppTest runs app.py without a browser, so widgets can be clicked from code.
+"""
+
 import io
 import sys
 import unittest
@@ -9,8 +14,6 @@ from scipy.io import wavfile
 from streamlit.testing.v1 import AppTest
 
 APP_DIR = Path(__file__).resolve().parents[1]
-if not (APP_DIR / "app.py").exists():
-    APP_DIR = APP_DIR.parent / "CoughLab"
 sys.path.insert(0, str(APP_DIR))
 
 
@@ -21,6 +24,8 @@ class MicrophoneResetTests(unittest.TestCase):
         recording.name = "recording.wav"
         initial_key = []
 
+        # Fake microphone: returns the recording for the first recorder only.
+        # After a reset the recorder gets a new key and is empty again.
         def audio_input(*args, **kwargs):
             key = kwargs.get("key")
             if not initial_key:
@@ -32,13 +37,16 @@ class MicrophoneResetTests(unittest.TestCase):
             app.radio[0].set_value("Rekam mikrofon").run(timeout=30)
             self.assertFalse(app.exception)
             app.slider(key="threshold").set_value(0.6).run(timeout=30)
+            # Pretend an analysis already ran and a segment slider exists.
             app.session_state["last_prediction"] = {"signature": None}
             app.session_state["range_old"] = (0.0, 1.0)
             buttons = [b for b in app.button if b.label == "Reset rekaman"]
             self.assertEqual(len(buttons), 1, "Reset rekaman button missing")
             buttons[0].click().run(timeout=30)
             self.assertFalse(app.exception)
+            # Everything about the old recording is gone…
             for key in ("last_prediction", "decode_key", "decoded_audio", "range_old"):
                 self.assertNotIn(key, app.session_state)
+            # …but the threshold the user chose is kept.
             self.assertEqual(app.slider(key="threshold").value, 0.6)
             self.assertTrue(next(b for b in app.button if b.label == "Analisis suara batuk").disabled)

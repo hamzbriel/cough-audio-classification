@@ -57,7 +57,9 @@ def theme_picker():
     )
     if choice and choice != current:
         st.query_params["tema"] = choice
-        stored_value = json.dumps(json.dumps(THEME_CHOICES[choice]))  # a JSON string, as Streamlit stores it
+        # Streamlit stores the theme as a JSON string ("Dark" with quotes); dumping twice
+        # gives a JavaScript string literal containing that JSON string.
+        stored_value = json.dumps(json.dumps(THEME_CHOICES[choice]))
         # A tiny invisible script: save the theme in the page's storage, then reload the page.
         components.html(
             f"<script>window.parent.localStorage.setItem('{THEME_STORAGE_KEY}', {stored_value});"
@@ -79,6 +81,7 @@ def color(name):
 
 def apply_theme():
     """Inject the CSS variables for the active theme, then the shared stylesheet."""
+    # e.g. "--color-wet: #1D4ED8;" — style.css then uses var(--color-wet).
     variables = "\n".join(f"  --color-{name}: {color(name)};" for name in TOKENS)
     stylesheet = STYLE_FILE.read_text(encoding="utf-8")
     st.markdown(f"<style>\n:root {{\n{variables}\n}}\n{stylesheet}\n</style>", unsafe_allow_html=True)
