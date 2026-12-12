@@ -84,15 +84,19 @@ def decode_audio(data, filename):
 
     if result.returncode != 0:
         raise ValueError("Audio tidak dapat dibaca. Coba ekspor ulang sebagai WAV atau MP3.")
+    # Interpret FFmpeg's raw bytes as float32 numbers ("<f4" = little-endian, 4 bytes).
+    # .copy() because an array made from bytes is read-only.
     audio = np.frombuffer(result.stdout, dtype="<f4").copy()
     if not audio.size or not np.isfinite(audio).all():
         raise ValueError("Sinyal audio kosong atau tidak valid.")
 
+    # Number of samples ÷ samples per second = length in seconds.
     duration = audio.size / SAMPLE_RATE
     if duration > MAX_SECONDS:
         raise ValueError("Durasi maksimal 60 detik. Potong rekaman sebelum mengunggah.")
     if duration < MIN_SECONDS:
         raise ValueError("Audio minimal 1 detik. Rekam beberapa suara batuk secara jelas.")
+    # Every sample exactly 0 means the microphone recorded nothing at all.
     if np.max(np.abs(audio)) == 0:
         raise ValueError("Rekaman hanya berisi keheningan digital. Periksa mikrofon Anda.")
     return audio
@@ -111,6 +115,7 @@ def select_segment(audio, start=0.0, end=None):
     # A small tolerance absorbs rounding from the browser's time values.
     if start < 0 or end > duration + 1e-6 or start >= end:
         raise ValueError("Rentang waktu audio tidak valid.")
+    # Seconds → sample positions, e.g. 2.5 s × 16000 = sample 40000.
     segment = audio[round(start * SAMPLE_RATE):round(end * SAMPLE_RATE)].copy()
     if len(segment) < MIN_SECONDS * SAMPLE_RATE:
         raise ValueError("Bagian audio yang dipilih harus minimal 1 detik.")
@@ -126,6 +131,7 @@ def prepare_waveform(audio):
     waveform = np.asarray(audio, dtype=np.float32)
     if waveform.ndim != 1 or not waveform.size or not np.isfinite(waveform).all():
         raise ValueError("Sinyal harus berupa audio mono yang valid.")
+    # The peak is the loudest sample, ignoring its sign.
     peak = float(np.max(np.abs(waveform)))
     if peak == 0:
         raise ValueError("Bagian audio yang dipilih hanya berisi keheningan digital.")
