@@ -178,10 +178,6 @@ flowchart TD
 
 Model dimuat sekali dan di-cache. Perubahan threshold langsung memperbarui label tanpa menjalankan model ulang. Mengubah segmen memerlukan analisis ulang. **Reset rekaman** menghapus rekaman serta hasil lama; **Reset parameter ke default** memulihkan threshold dan pilihan audio utuh.
 
-## Desain antarmuka
-
-Tampilan mengikuti design system **UI UX Pro Max** gaya *Minimalism & Swiss Style*: dasar tinta dan putih, satu aksen biru, warna kelas **amber = kering** dan **biru = basah**, font Figtree untuk judul dan Noto Sans untuk teks. Aturan CSS mengikuti **Modern Web Guidance** (Google Chrome): kontras teks minimal 4,5:1, focus ring terlihat untuk keyboard, ukuran berbasis `rem`, dukungan *reduced motion* dan Windows High Contrast. Tema dapat dipilih di sidebar: **Sistem** (mengikuti pengaturan komputer), **Terang**, atau **Gelap**.
-
 ## Hasil model dan keterbatasan
 
 Evaluasi notebook memakai **338 rekaman test**, audio utuh, dan threshold 0,50:
