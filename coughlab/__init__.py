@@ -1,16 +1,16 @@
-"""CoughLab core: classify a cough recording as dry or wet.
+"""Inti CoughLab: mengklasifikasikan rekaman batuk sebagai kering atau basah.
 
-The package has no Streamlit code, so it can be used from a notebook, a
-script or a test:
+Paket ini tidak berisi kode Streamlit, jadi bisa dipakai dari notebook,
+skrip, atau tes:
 
-    audio.py  — read an audio file and prepare it exactly like in training
-    model.py  — load YAMNet + scaler + Dense head and make predictions
+    audio.py  — membaca file audio dan menyiapkannya persis seperti saat pelatihan
+    model.py  — memuat YAMNet + scaler + Dense head lalu membuat prediksi
 
-Example:
+Contoh:
     from coughlab import CoughPredictor, decode_audio, label_from_score
     waveform = decode_audio(open("cough.wav", "rb").read(), "cough.wav")
     score = CoughPredictor().predict(waveform)["wet_score"]
-    print(label_from_score(score))   # "dry" or "wet"
+    print(label_from_score(score))   # "dry" atau "wet"
 """
 
 from .audio import (
@@ -19,7 +19,7 @@ from .audio import (
 )
 from .model import CoughPredictor, label_from_score, read_config
 
-# The names available with `from coughlab import ...`.
+# Nama-nama yang tersedia lewat `from coughlab import ...`.
 __all__ = [
     "MAX_BYTES", "MAX_SECONDS", "SAMPLE_RATE", "CoughPredictor", "decode_audio",
     "label_from_score", "prepare_waveform", "read_config", "select_segment", "wav_bytes",

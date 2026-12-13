@@ -1,4 +1,4 @@
-"""Section 1 — the sidebar: theme, analysis settings and model information."""
+"""Bagian 1 — sidebar: tema, pengaturan analisis, dan informasi model."""
 
 import streamlit as st
 
@@ -8,7 +8,7 @@ from ui.theme import theme_picker
 
 
 def render_sidebar(config):
-    """Draw the sidebar and return the chosen settings."""
+    """Menampilkan sidebar dan mengembalikan pengaturan yang dipilih."""
     with st.sidebar:
         components.brand()
         st.caption("Eksplorasi pola suara batuk")

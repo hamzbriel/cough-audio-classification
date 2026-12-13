@@ -1,13 +1,13 @@
 /*
- * CoughLab custom styles.
+ * Gaya tampilan khusus CoughLab.
  *
- * Colours come from CSS variables written by ui/theme.py, so the same rules
- * work in light and dark mode. Rules follow Modern Web Guidance:
- * rem-based sizes, readable line lengths, visible keyboard focus,
- * reduced motion, and Windows High Contrast support.
+ * Warna diambil dari variabel CSS yang ditulis ui/theme.py, jadi aturan yang sama
+ * berlaku di mode terang dan gelap. Aturan mengikuti Modern Web Guidance:
+ * ukuran berbasis rem, panjang baris yang nyaman dibaca, fokus keyboard yang
+ * terlihat, gerakan dikurangi, dan dukungan Windows High Contrast.
  */
 
-/* ---------- Layout ---------- */
+/* ---------- Tata letak ---------- */
 .block-container {
   max-width: 80rem;
   padding: 2.5rem 2.5rem 2rem;
@@ -17,20 +17,20 @@
   background: transparent;
 }
 
-/* Cards (st.container with a "card_..." key) sit on their own surface,
-   so they stand apart from the page background in light mode. */
+/* Kartu (st.container dengan key "card_...") punya latar sendiri,
+   jadi terlihat terpisah dari latar halaman di mode terang. */
 [class*="st-key-card_"] {
   background: var(--color-card);
   border-color: var(--color-border) !important;
 }
 
-/* One clear focus ring for keyboard users on every interactive element. */
+/* Satu cincin fokus yang jelas untuk pengguna keyboard di setiap elemen interaktif. */
 :focus-visible {
   outline: 2px solid var(--color-accent) !important;
   outline-offset: 2px;
 }
 
-/* ---------- Typography helpers ---------- */
+/* ---------- Bantuan tipografi ---------- */
 h1, h2, h3 {
   letter-spacing: -0.02em;
   text-wrap: balance;
@@ -133,7 +133,7 @@ h1, h2, h3 {
   color: var(--color-accent);
 }
 
-/* ---------- Empty state ---------- */
+/* ---------- Keadaan kosong ---------- */
 .empty {
   padding: 2.5rem 1rem 2rem;
   border: 1px dashed var(--color-border-strong);
@@ -166,7 +166,7 @@ h1, h2, h3 {
   line-height: 1.7;
 }
 
-/* ---------- Result ---------- */
+/* ---------- Hasil ---------- */
 .result-label {
   display: inline-block;
   margin: 0.5rem 0;
@@ -190,7 +190,7 @@ h1, h2, h3 {
   line-height: 1.7;
 }
 
-/* Score bar: fill = wet score, vertical ink line = threshold. */
+/* Bar skor: isian = skor basah, garis tegak = threshold. */
 .score-track {
   position: relative;
   height: 0.75rem;
@@ -228,7 +228,7 @@ h1, h2, h3 {
   font-size: 0.75rem;
 }
 
-/* ---------- Notes ---------- */
+/* ---------- Catatan ---------- */
 .mini-note {
   padding: 0.75rem 0.875rem;
   border-radius: 0.625rem;
@@ -248,7 +248,7 @@ h1, h2, h3 {
   line-height: 1.8;
 }
 
-/* ---------- Responsive ---------- */
+/* ---------- Responsif ---------- */
 @media (max-width: 50rem) {
   .block-container {
     padding: 1.5rem 1rem;
@@ -259,14 +259,14 @@ h1, h2, h3 {
   }
 }
 
-/* Users who ask the OS for less motion get no animation. */
+/* Pengguna yang meminta OS mengurangi gerakan tidak mendapat animasi. */
 @media (prefers-reduced-motion: reduce) {
   .score-fill {
     transition: none;
   }
 }
 
-/* Windows High Contrast removes backgrounds, so keep visible borders. */
+/* Windows High Contrast menghapus latar, jadi pertahankan garis tepi yang terlihat. */
 @media (forced-colors: active) {
   .score-track,
   .result-label,
