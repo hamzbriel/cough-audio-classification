@@ -1,6 +1,6 @@
-"""App test: "Reset rekaman" clears the recording and result but keeps the settings.
+"""Tes aplikasi: "Reset rekaman" menghapus rekaman dan hasil, tetapi mempertahankan pengaturan.
 
-AppTest runs app.py without a browser, so widgets can be clicked from code.
+AppTest menjalankan app.py tanpa browser, jadi widget bisa diklik dari kode.
 """
 
 import io
@@ -24,8 +24,8 @@ class MicrophoneResetTests(unittest.TestCase):
         recording.name = "recording.wav"
         initial_key = []
 
-        # Fake microphone: returns the recording for the first recorder only.
-        # After a reset the recorder gets a new key and is empty again.
+        # Mikrofon palsu: hanya mengembalikan rekaman untuk perekam pertama.
+        # Setelah reset, perekam mendapat key baru dan kembali kosong.
         def audio_input(*args, **kwargs):
             key = kwargs.get("key")
             if not initial_key:
@@ -37,16 +37,16 @@ class MicrophoneResetTests(unittest.TestCase):
             app.radio[0].set_value("Rekam mikrofon").run(timeout=30)
             self.assertFalse(app.exception)
             app.slider(key="threshold").set_value(0.6).run(timeout=30)
-            # Pretend an analysis already ran and a segment slider exists.
+            # Anggap analisis sudah pernah dijalankan dan slider potongan sudah ada.
             app.session_state["last_prediction"] = {"signature": None}
             app.session_state["range_old"] = (0.0, 1.0)
             buttons = [b for b in app.button if b.label == "Reset rekaman"]
             self.assertEqual(len(buttons), 1, "Reset rekaman button missing")
             buttons[0].click().run(timeout=30)
             self.assertFalse(app.exception)
-            # Everything about the old recording is gone…
+            # Semua hal tentang rekaman lama sudah hilang…
             for key in ("last_prediction", "decode_key", "decoded_audio", "range_old"):
                 self.assertNotIn(key, app.session_state)
-            # …but the threshold the user chose is kept.
+            # …tetapi threshold pilihan pengguna tetap dipertahankan.
             self.assertEqual(app.slider(key="threshold").value, 0.6)
             self.assertTrue(next(b for b in app.button if b.label == "Analisis suara batuk").disabled)

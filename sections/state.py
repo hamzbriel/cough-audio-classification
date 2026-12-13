@@ -1,8 +1,8 @@
-"""Shared state: the cached model and what the page remembers between reruns.
+"""State bersama: model yang di-cache dan apa yang diingat halaman di antara rerun.
 
-Streamlit reruns the whole script after every click. Anything that must
-survive a rerun (the decoded audio, the last result) lives in
-`st.session_state`; the helpers here are the only code that writes to it.
+Streamlit menjalankan ulang seluruh skrip setiap kali ada klik. Apa pun yang harus
+bertahan setelah rerun (audio yang sudah di-decode, hasil terakhir) disimpan di
+`st.session_state`; fungsi-fungsi di sini satu-satunya kode yang menulis ke sana.
 """
 
 import hashlib
@@ -11,41 +11,41 @@ import streamlit as st
 
 from coughlab import CoughPredictor, decode_audio
 
-# Threshold used in the notebook; the test metrics are only valid for this value.
+# Threshold yang dipakai di notebook; metrik test hanya berlaku untuk nilai ini.
 DEFAULT_THRESHOLD = 0.5
 
 
-# cache_resource: the function runs once per server; every later call returns the same object.
+# cache_resource: fungsi dijalankan sekali per server; panggilan berikutnya mengembalikan objek yang sama.
 @st.cache_resource(show_spinner=False)
 def load_predictor():
-    """Load YAMNet and the Dense head once; Streamlit keeps it between reruns."""
+    """Memuat YAMNet dan Dense head sekali; Streamlit menyimpannya di antara rerun."""
     return CoughPredictor()
 
 
 def reset_settings():
-    """Button callback: put the sidebar settings back to their defaults."""
+    """Callback tombol: kembalikan pengaturan sidebar ke nilai awal."""
     st.session_state["threshold"] = DEFAULT_THRESHOLD
     st.session_state["crop_audio"] = False
 
 
 def reset_recording():
-    """Button callback: forget the recording and its result, keep the settings.
+    """Callback tombol: lupakan rekaman dan hasilnya, pertahankan pengaturan.
 
-    Changing the microphone widget's key makes Streamlit create a fresh, empty recorder.
+    Mengganti key widget mikrofon membuat Streamlit membuat perekam baru yang kosong.
     """
     st.session_state["microphone_generation"] = st.session_state.get("microphone_generation", 0) + 1
-    # list(...) makes a copy, because we delete keys while looping over them.
+    # list(...) membuat salinan, karena kita menghapus key sambil melakukan perulangan.
     for key in list(st.session_state):
-        # Saved result, decoded audio, and every segment slider ("range_<file id>").
+        # Hasil tersimpan, audio yang sudah di-decode, dan setiap slider potongan ("range_<id file>").
         if key in {"last_prediction", "decode_key", "decoded_audio"} or key.startswith("range_"):
             del st.session_state[key]
 
 
 def decode_cached(raw_bytes, name):
-    """Decode the upload once and reuse it on later reruns (decoding runs FFmpeg)."""
-    # SHA-256 turns the file content into a short fingerprint: same file → same text.
+    """Decode file unggahan sekali lalu pakai ulang di rerun berikutnya (decoding menjalankan FFmpeg)."""
+    # SHA-256 mengubah isi file menjadi sidik jari pendek: file sama → teks sama.
     decode_key = (hashlib.sha256(raw_bytes).hexdigest(), name)
-    # Only decode again when a different file arrives.
+    # Decode ulang hanya jika file yang datang berbeda.
     if st.session_state.get("decode_key") != decode_key:
         st.session_state["decoded_audio"] = decode_audio(raw_bytes, name)
         st.session_state["decode_key"] = decode_key
@@ -53,9 +53,9 @@ def decode_cached(raw_bytes, name):
 
 
 def current_prediction(selection):
-    """The stored result, but only if it belongs to the audio and segment shown now."""
+    """Hasil tersimpan, tetapi hanya jika milik audio dan potongan yang sedang ditampilkan."""
     prediction = st.session_state.get("last_prediction")
     if prediction is None or selection["signature"] is None:
         return None
-    # A different file or segment has a different signature → the old result is hidden.
+    # File atau potongan berbeda punya signature berbeda → hasil lama disembunyikan.
     return prediction if prediction["signature"] == selection["signature"] else None

@@ -1,10 +1,10 @@
-# Streamlit settings for CoughLab.
-# Theme colours follow the UI UX Pro Max "Minimalism & Swiss Style" design system:
-# ink + white for structure, one blue accent for interaction, and colours with
-# enough contrast (WCAG AA) in both light and dark mode.
+# Pengaturan Streamlit untuk CoughLab.
+# Warna tema mengikuti design system UI UX Pro Max "Minimalism & Swiss Style":
+# hitam + putih untuk struktur, satu aksen biru untuk interaksi, dan warna dengan
+# kontras yang cukup (WCAG AA) di mode terang maupun gelap.
 
 [theme]
-# Figtree for headings, Noto Sans for body text (loaded from Google Fonts).
+# Figtree untuk judul, Noto Sans untuk teks isi (dimuat dari Google Fonts).
 font = "Noto Sans:https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&display=swap, sans-serif"
 headingFont = "Figtree:https://fonts.googleapis.com/css2?family=Figtree:wght@600;700;800&display=swap, sans-serif"
 baseRadius = "medium"

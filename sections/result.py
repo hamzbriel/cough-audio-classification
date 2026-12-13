@@ -1,4 +1,4 @@
-"""Section 3 — the result card: label, score bar, export, and how to read it."""
+"""Bagian 3 — kartu hasil: label, bar skor, ekspor, dan cara membacanya."""
 
 import json
 from datetime import datetime, timezone
@@ -9,12 +9,12 @@ from coughlab import SAMPLE_RATE, label_from_score
 from sections.state import DEFAULT_THRESHOLD
 from ui import components
 
-# Scores closer than this to the threshold are flagged as uncertain.
+# Skor yang lebih dekat dari nilai ini ke threshold ditandai sebagai belum pasti.
 UNCERTAIN_MARGIN = 0.1
 
 
 def build_export(selection, prediction, label, threshold, crop_enabled):
-    """Everything needed to reproduce this result, as a JSON-ready dict."""
+    """Semua yang dibutuhkan untuk mereproduksi hasil ini, sebagai dict siap JSON."""
     return {
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "filename": selection["name"],
@@ -37,7 +37,7 @@ def build_export(selection, prediction, label, threshold, crop_enabled):
 
 
 def render_result(selection, prediction, threshold, crop_enabled):
-    """Draw the result card."""
+    """Menampilkan kartu hasil."""
     with st.container(border=True, key="card_result"):
         components.section_header(
             "02 / Hasil analisis", "Prediksi jenis batuk",
@@ -48,7 +48,7 @@ def render_result(selection, prediction, threshold, crop_enabled):
             return
 
         score = prediction["wet_score"]
-        # The label is recomputed from the stored score, so moving the threshold needs no new analysis.
+        # Label dihitung ulang dari skor tersimpan, jadi menggeser threshold tidak perlu analisis ulang.
         label = label_from_score(score, threshold)
         components.result_label(label)
         st.divider()
@@ -71,7 +71,7 @@ def render_result(selection, prediction, threshold, crop_enabled):
         if threshold != DEFAULT_THRESHOLD:
             st.caption("Label dihitung ulang menggunakan threshold pilihan Anda; score model tetap sama.")
 
-        # json.dumps turns the dict into text; ensure_ascii=False keeps characters like "–" readable.
+        # json.dumps mengubah dict menjadi teks; ensure_ascii=False menjaga karakter seperti "–" tetap terbaca.
         st.download_button(
             "Unduh hasil analisis · JSON",
             data=json.dumps(build_export(selection, prediction, label, threshold, crop_enabled), indent=2, ensure_ascii=False),
@@ -82,7 +82,7 @@ def render_result(selection, prediction, threshold, crop_enabled):
 
 
 def render_reading_guide():
-    """Short explanation of how to interpret the result."""
+    """Penjelasan singkat cara membaca hasil."""
     with st.expander("Cara membaca hasil"):
         st.write("**Dry** berarti pola batuk kering; **wet** berarti pola batuk basah menurut classifier yang dilatih pada anotasi dokter COUGHVID.")
         st.write("Aplikasi mengasumsikan input berisi batuk. Suara bicara, musik, dan noise belum otomatis ditolak sebagai non-batuk.")

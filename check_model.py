@@ -1,11 +1,11 @@
-"""Quick health check of the model files before a demo.
+"""Pemeriksaan cepat file model sebelum demo.
 
-Run it with the project's Python, e.g.  .venv/Scripts/python.exe check_model.py
+Jalankan dengan Python milik proyek, misalnya  .venv/Scripts/python.exe check_model.py
 
-1. Compares every model file with the SHA-256 fingerprint in model_checksums.json,
-   so a corrupted or replaced file is noticed.
-2. Loads the full model and predicts a 2-second test tone, so a missing
-   dependency or broken file shows up now instead of during the demo.
+1. Membandingkan setiap file model dengan sidik jari SHA-256 di model_checksums.json,
+   sehingga file yang rusak atau tertukar langsung ketahuan.
+2. Memuat model lengkap dan memprediksi nada uji 2 detik, sehingga dependensi
+   yang hilang atau file yang rusak ketahuan sekarang, bukan saat demo.
 """
 
 import hashlib
@@ -18,7 +18,7 @@ from coughlab import CoughPredictor, SAMPLE_RATE
 
 root = Path(__file__).resolve().parent
 
-# 1. Fingerprints: the same file always gives the same SHA-256 value.
+# 1. Sidik jari: file yang sama selalu menghasilkan nilai SHA-256 yang sama.
 checksums = json.loads((root / "model_checksums.json").read_text(encoding="utf-8"))
 for filename, expected in checksums.items():
     actual = hashlib.sha256((root / filename).read_bytes()).hexdigest()
@@ -26,9 +26,9 @@ for filename, expected in checksums.items():
         raise ValueError(f"File model berubah atau rusak: {filename}")
 print("Checksum seluruh file model sesuai.")
 
-# 2. End-to-end run on a synthetic 440 Hz tone (2 seconds, quiet volume).
+# 2. Uji dari awal sampai akhir dengan nada sintetis 440 Hz (2 detik, volume pelan).
 model = CoughPredictor()
-time = np.arange(SAMPLE_RATE * 2) / SAMPLE_RATE  # 32000 time points, in seconds
+time = np.arange(SAMPLE_RATE * 2) / SAMPLE_RATE  # 32000 titik waktu, dalam detik
 audio = (0.2 * np.sin(2 * np.pi * 440 * time)).astype(np.float32)
 result = model.predict(audio)
 

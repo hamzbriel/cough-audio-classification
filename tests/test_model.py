@@ -1,4 +1,4 @@
-"""Integration tests for CoughPredictor (loads TensorFlow, takes ~10 s)."""
+"""Tes integrasi untuk CoughPredictor (memuat TensorFlow, butuh sekitar 10 detik)."""
 
 import sys
 import unittest
@@ -12,7 +12,7 @@ from coughlab.model import read_class_names
 
 
 def synthetic_tone(seconds=3.0, frequency=440.0):
-    """A quiet sine wave: enough to exercise the pipeline, not a real cough."""
+    """Gelombang sinus pelan: cukup untuk menguji pipeline, bukan batuk sungguhan."""
     time = np.arange(int(SAMPLE_RATE * seconds)) / SAMPLE_RATE
     return (0.2 * np.sin(2 * np.pi * frequency * time)).astype(np.float32)
 
@@ -28,19 +28,19 @@ class ClassMapTests(unittest.TestCase):
 class PredictorTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        # Load the model once for all tests in this class (loading is slow).
+        # Muat model sekali untuk semua tes di kelas ini (memuatnya lambat).
         cls.predictor = CoughPredictor()
 
     def test_analyze_matches_predict(self):
         audio = synthetic_tone()
         analysis = self.predictor.analyze(audio)
         prediction = self.predictor.predict(audio)
-        # The explained prediction must be the same number as the plain one.
+        # Prediksi yang dijelaskan harus bernilai sama dengan prediksi biasa.
         self.assertAlmostEqual(analysis["wet_score"], prediction["wet_score"], places=6)
         self.assertEqual(analysis["frames"], prediction["frames"])
 
     def test_analyze_output_shape(self):
-        """One timeline entry per frame, scores in [0, 1], frames 0.48 s apart, classes sorted."""
+        """Satu entri timeline per frame, skor di [0, 1], jarak frame 0,48 detik, kelas terurut."""
         analysis = self.predictor.analyze(synthetic_tone(), top_k=3)
         self.assertEqual(len(analysis["timeline"]), analysis["frames"])
         self.assertEqual(len(analysis["top_classes"]), 3)
